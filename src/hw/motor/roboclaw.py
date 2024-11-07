@@ -192,10 +192,10 @@ class Roboclaw:
 		self._writeword(val)
 
 	def _writelong(self,val):
-		self._writebyte((val>>24)&0xFF)
-		self._writebyte((val>>16)&0xFF)
-		self._writebyte((val>>8)&0xFF)
-		self._writebyte(val&0xFF)
+		self._writebyte((int(val)>>24)&0xFF)
+		self._writebyte((int(val)>>16)&0xFF)
+		self._writebyte((int(val)>>8)&0xFF)
+		self._writebyte(int(val)&0xFF)
 
 	def _writeslong(self,val):
 		self._writelong(val)

@@ -3,5 +3,4 @@ from service.winch_control import Winch
 
 if __name__ == "__main__":
     winch = Winch()
-    state_machine = WinchStateMachine(winch)
-    state_machine.run()
+    winch.run()

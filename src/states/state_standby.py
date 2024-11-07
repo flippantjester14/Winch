@@ -1,4 +1,3 @@
-from states.state_delivery import Delivery
 
 class StandBy:
     def __init__(self, winch):
@@ -6,5 +5,5 @@ class StandBy:
 
     def execute(self):
         print("Entering standby mode...")
-        self.winch.lock_servo(lock=False)
-        return Delivery(self.winch)  # Transition to Delivery
+        self.winch.lock_switch()
+        return True
