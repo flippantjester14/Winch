@@ -5,4 +5,4 @@ class Terminate:
     def execute(self):
         print("Terminating operation...")
         self.winch.log_action("System shutting down.")
-        return self  # No further transitions
+        return True
