@@ -8,7 +8,7 @@ import time
 class Winch:
     def __init__(self):
         self.busy = False
-        self.motor_control = MotorControl()
+        self.motor_control = MotorControl(self)
         self.servo_control = ServoControl()
         self.switch_control = SwitchControl()
         self.motor_control.start()
@@ -20,7 +20,7 @@ class Winch:
     def log_action(self, action):
         print(f"Logging action: {action}")
     
-    def move_motor(self, motor, callback, speed, distance=None):
+    def move_motor(self, motor, speed, distance=None):
         self.motor_control.move_motor(motor, speed, distance)
     
     def is_motor_operation_complete(self, motor):
@@ -43,3 +43,5 @@ class Winch:
             self.handler.handle_state()
             
             time.sleep(0.5)
+
+

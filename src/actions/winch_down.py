@@ -53,7 +53,7 @@ class WinchDown:
 
     def _move_motor_out(self):
         print("Moving motor M1 outward...")
-        self.winch.move_motor("M1", speed=50, distance=100)
+        self.winch.move_motor("M1", speed=50, distance=5000)
         self.state = WinchDown.State.WD_STATE_DETECT_MOTOR_COMPLETE
         return False
 

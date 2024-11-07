@@ -1,8 +1,5 @@
-from states.state_bootup import BootUp
-from states.state_standby import StandBy
+
 from states.state_delivery import Delivery
-from states.state_pickup import PickUp
-from states.state_terminate import Terminate
 from service.winch_command import WinchCommand
 import time
 
@@ -40,7 +37,8 @@ class WinchStateMachine:
         self.state = WinchStateMachine.STATE_IDLE
 
     def _mode_delivery(self):
-        if command.read_command() == Command.CMD_ACTION_DELIVERY_WINCH_DOWN:
+        if self.command.read_command() == self.command.Command.CMD_ACTION_DELIVERY_WINCH_DOWN:
+            print("Mode: Delivery. Action: Winch down")
             self.state = WinchStateMachine.STATE_ACTION_DELIVERY_WINCH_DOWN
             self.delivery.start()
     
@@ -49,13 +47,32 @@ class WinchStateMachine:
         self.state = WinchStateMachine.STATE_IDLE
 
     def _action_delivery_winch_down(self):
-        if delivery.winch_down() and command.read_command() == CMD_ACTION_DELIVERY_WINCH_UP:
+        if self.delivery.winch_down():
             self.state = WinchStateMachine.STATE_ACTION_DELIVERY_WINCH_UP
     
     def _action_delivery_winch_up(self):
-        if delivery.winch_up():
-            self.state = WinchStateMachine.STATE_IDLE
+        if self.command.read_command() == self.command.Command.CMD_ACTION_DELIVERY_WINCH_UP:
+            print("Mode: Delivery. Action: Winch up")
+            if self.delivery.winch_up():
+                print("Mode: Delivery completed")
+                self.state = WinchStateMachine.STATE_IDLE
 
     def _idle(self):
-        time.sleep(0.01)
+        process_command = self.command.read_command()
+
+        ''' Handle main only states in this statemachine '''
+        if process_command == self.command.Command.CMD_MODE_STANDBY:
+            print("Mode: Standby")
+            self.state = WinchStateMachine.STATE_MODE_STANDBY
+        elif process_command == self.command.Command.CMD_MODE_DELIVERY:
+            print("Mode: Delivery")
+            self.state = WinchStateMachine.STATE_MODE_DELIVERY
+        elif process_command == self.command.Command.CMD_MODE_PICKUP:
+            print("Mode: Pickup")
+            self.state = WinchStateMachine.STATE_MODE_PICKUP
+        else:
+            time.sleep(0.1)
+        #print(f"process_cmd {process_command}")
+
+
 

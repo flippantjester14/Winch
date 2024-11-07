@@ -27,13 +27,13 @@ class WinchUp:
 
     def _move_motor_in(self):
         print("Reeling in motor M1...")
-        self.winch.move_motor("M1", speed=-50)  # Example reeling in speed
+        self.winch.move_motor("M1", speed=50)  # Example reeling in speed
         self.sub_state = WinchUpSubState.CHECK_LOCK_SWITCH_REEL_IN
         return False
 
     def _check_lock_switch_reel_in(self):
         print("Checking lock switch during reel-in...")
-        if self.winch.lock_switch() == "pressed":
+        if self.winch.home_position():
             self.sub_state = WinchUpSubState.CLOSE_MOTOR_LOCK_SERVO
         else:
             # If lock switch not detected, continue reeling in
@@ -42,5 +42,5 @@ class WinchUp:
 
     def _close_motor_lock_servo(self):
         print("Closing motor lock servo...")
-        self.winch.close_motor_lock_servo()
+        self.winch.lock_switch()
         return True

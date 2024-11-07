@@ -12,6 +12,7 @@ class ServoControl:
     def start(self):
         GPIO.setmode(self.mode)
         GPIO.setup(self.io, self.fun)
+        GPIO.setwarnings(False) # Ignore warning for now
         self.servo = GPIO.PWM(self.io,self.freq)
         self.servo.start(0)
         self.lock_switch()
@@ -20,10 +21,10 @@ class ServoControl:
         return angle / 18 + 2
     
     def lock_switch(self):
-        duty = self._angle_to_dutycycle(90)
+        duty = self._angle_to_dutycycle(40)
         self.servo.ChangeDutyCycle(duty)
 
     def open_switch(self):
-        duty = self._angle_to_dutycycle(50)
+        duty = self._angle_to_dutycycle(0)
         self.servo.ChangeDutyCycle(duty)
 
