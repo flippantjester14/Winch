@@ -15,6 +15,8 @@ class WinchCommand:
         self.press_count = 0
         self.last_press_time = None
         self.current_command = WinchCommand.Command.CMD_IDLE
+        self.process_timer = None
+        self.delete_c = 0
 
         # Start button press listener in a background thread
         self.button_listener_thread = threading.Thread(target=self._listen_for_button_press, daemon=True)
@@ -29,40 +31,58 @@ class WinchCommand:
 
     def _handle_button_press(self):
         """Handle a single button press."""
-        current_time = time.time()
-        
-        if self.last_press_time is None or (current_time - self.last_press_time > 3):
-            # Reset the press count if more than 3 seconds have passed since the last press
-            self.press_count = 0
-
-        # Increment press count and update last press time
         self.press_count += 1
-        self.last_press_time = current_time
+        self.last_press_time = time.time()
 
-        # Start the timer to check for the 3-second gap after the last press
-        threading.Timer(3, self._process_command).start()
+        # Cancel any existing timer if another press is detected within 3 seconds
+        if self.process_timer is not None:
+            self.process_timer.cancel()
+
+        # Start a new timer to wait for 3 seconds after the last press
+        self.process_timer = threading.Timer(3, self._process_command)
+        self.process_timer.start()
 
     def _process_command(self):
         """Process the command based on press count after a 3-second delay."""
         current_time = time.time()
-        
+        self.delete_c = self.delete_c + 1
+        if self.delete_c == 1:
+            self.press_count = 3
+        elif self.delete_c == 2:
+            self.press_count = 5
+        elif self.delete_c == 3:
+            self.press_count = 6
+            self.delete_c = -2
+        else:
+            return
         # If 3 seconds have passed since the last press, interpret the command
-        if current_time - self.last_press_time >= 3:
-            if self.press_count == 2:
-                self.current_command = WinchCommand.Command.CMD_MODE_STANDBY
-            elif self.press_count == 3:
-                self.current_command = WinchCommand.Command.CMD_MODE_DELIVERY
-            elif self.press_count == 4:
-                self.current_command = WinchCommand.Command.CMD_MODE_PICKUP
-            elif self.press_count == 5:
-                self.current_command = WinchCommand.Command.CMD_ACTION_DELIVERY_WINCH_DOWN
-            elif self.press_count == 6:
-                self.current_command = WinchCommand.Command.CMD_ACTION_DELIVERY_WINCH_UP
-            else:
-                self.current_command = WinchCommand.Command.CMD_IDLE
+        #if current_time - self.last_press_time >= 3:
+        if self.press_count == 2:
+            print("Command received: STANDBY")
+            self.current_command = WinchCommand.Command.CMD_MODE_STANDBY
+        elif self.press_count == 3:
+            print("Command received: DELIVERY")
+            self.current_command = WinchCommand.Command.CMD_MODE_DELIVERY
+        elif self.press_count == 4:
+            print("Command received: PICKUP")
+            self.current_command = WinchCommand.Command.CMD_MODE_PICKUP
+        elif self.press_count == 5:
+            print("Command received: ACTION_DELIVERY_WINCH_DOWN")
+            self.current_command = WinchCommand.Command.CMD_ACTION_DELIVERY_WINCH_DOWN
+        elif self.press_count == 6:
+            print("Command received: ACTION_DELIVERY_WINCH_UP")
+            self.current_command = WinchCommand.Command.CMD_ACTION_DELIVERY_WINCH_UP
+        else:
+            print("Command received: STANDBY")
+            self.current_command = WinchCommand.Command.CMD_IDLE
             
             # Reset press count after processing the command
-            self.press_count = 0
+        print(f"Press count: {self.press_count}")
+        self.press_count = 0
     
     def read_command(self):
-        return self.current_command
+        cmd = self.current_command
+        self.current_command = WinchCommand.Command.CMD_IDLE
+        return cmd
+
+

@@ -3,7 +3,8 @@ import threading
 import time
 
 class MotorControl:
-    def __init__(self):
+    def __init__(self, winch):
+        self.winch = winch
         self.address = 0x80
         self.controller = Roboclaw("/dev/ttyAMA4", 38400)
         self.speed = 0
@@ -50,18 +51,17 @@ class MotorControl:
         """Handles the rotation, simulates motor rotation and sets completion flag."""
         print(f"Starting rotation on {motor} at speed {self.speed} for distance {self.distance}")
 
-        if motor == "M1":
-            if self.distance:
-                self.controller.SpeedDistanceM1(self.address, self.speed, self.distance, 1)
-            else:
-                self.controller.BackwardM1(self.address, self.speed)
+        if self.distance:
+            self.controller.SpeedDistanceM1(self.address, self.speed, self.distance, 1)
+            self.controller.BackwardM2(self.address, self.speed + 10)
             self._monitor_motor()
-        elif motor == "M2":
-            self.controller.SpeedDistanceM2(self.address, self.speed, self.distance, 1)
-            self._monitor_motor()
-        
+        else:
+            self.controller.BackwardM1(self.address, self.speed)
+            self.controller.BackwardM2(self.address, self.speed + 10)
+            self._monitor_home()
+
         self.controller.ForwardM1(self.address, 0)
-        self.controller.ForwardM2(self.address, 0)
+        self.controller.BackwardM2(self.address, 0)
 
         print(f"{motor} rotation completed.")
         self.rotation_in_progress = False  # Reset rotation flag
@@ -72,5 +72,12 @@ class MotorControl:
         while buffers[1] != 0x80:
             buffers = self.controller.ReadBuffers(self.address)
     
+    def _monitor_home(self):
+        while not self.winch.home_position():
+            time.sleep(0.1)
+    
     def move_complete(self, motor):
-        return not self.rotation_in_progress
+        if self.rotation_in_progress:
+            return False
+        else:
+            return True
