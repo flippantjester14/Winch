@@ -4,20 +4,23 @@
   async function sendCommand(command) {
     try {
       const response = await api.post('/winch/command', { command });
+      console.log('Response:', response.data);
       alert(response.data.status);
     } catch (error) {
+      console.error('Error details:', error);
       alert('Error sending command');
     }
   }
 </script>
 
 <div class="command-buttons">
-  <button on:click={() => sendCommand('winch_down')}>Winch Down</button>
-  <button on:click={() => sendCommand('winch_up')}>Winch Up</button>
-  <button on:click={() => sendCommand('standby')}>Standby</button>
-  <button on:click={() => sendCommand('delivery')}>Delivery</button>
-  <button on:click={() => sendCommand('pickup')}>Pickup</button>
+  <button on:click={() => sendCommand('CMD_ACTION_DELIVERY_WINCH_DOWN')}>Winch Down</button>
+  <button on:click={() => sendCommand('CMD_ACTION_DELIVERY_WINCH_UP')}>Winch Up</button>
+  <button on:click={() => sendCommand('CMD_MODE_STANDBY')}>Standby</button>
+  <button on:click={() => sendCommand('CMD_MODE_DELIVERY')}>Delivery</button>
+  <button on:click={() => sendCommand('CMD_MODE_PICKUP')}>Pickup</button>
 </div>
+
 
 <style>
   .command-buttons {

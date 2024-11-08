@@ -86,3 +86,7 @@ class WinchCommand:
         return cmd
 
 
+    def set_command(self, command):
+        """Set the current command directly, bypassing button presses."""
+        self.current_command = command
+        print(f"Command set: {command}")

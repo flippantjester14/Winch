@@ -1,6 +1,6 @@
 
-from states.state_delivery import Delivery
-from service.winch_command import WinchCommand
+from ..states.state_delivery import Delivery
+from ..service.winch_command import WinchCommand
 import time
 
 class WinchStateMachine:

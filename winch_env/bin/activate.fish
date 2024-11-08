@@ -33,7 +33,7 @@ end
 # Unset irrelevant variables.
 deactivate nondestructive
 
-set -gx VIRTUAL_ENV "/home/jarvis/Documents/Software_Repos/Winch/winch_env"
+set -gx VIRTUAL_ENV "/home/pi/Projects/WinchUI/Winch/winch_env"
 
 set -gx _OLD_VIRTUAL_PATH $PATH
 set -gx PATH "$VIRTUAL_ENV/bin" $PATH

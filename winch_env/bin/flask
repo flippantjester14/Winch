@@ -1,4 +1,4 @@
-#!/home/jarvis/Documents/Software_Repos/Winch/winch_env/bin/python3
+#!/home/pi/Projects/WinchUI/Winch/winch_env/bin/python
 # -*- coding: utf-8 -*-
 import re
 import sys

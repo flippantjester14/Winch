@@ -1,7 +1,7 @@
 import time
 from enum import Enum, auto
-from actions.winch_down import WinchDown
-from actions.winch_up import WinchUp
+from ..actions.winch_down import WinchDown
+from ..actions.winch_up import WinchUp
 
 class Delivery:
     def __init__(self, winch):
