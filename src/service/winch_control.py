@@ -1,6 +1,7 @@
-from hw.motor.motor_controller import MotorControl
-from hw.servo import ServoControl
-from hw.switch import SwitchControl
+# from hw.motor.motor_controller import MotorControl
+from ..hw.motor.motor_controller import MotorControl
+from ..hw.servo import ServoControl
+from ..hw.switch import SwitchControl
 from states.state_handler import WinchStateMachine
 from .winch_command import WinchCommand
 import time
