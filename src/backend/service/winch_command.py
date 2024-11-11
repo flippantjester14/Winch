@@ -94,3 +94,7 @@ class WinchCommand:
         """Set the current command directly, bypassing button presses."""
         self.current_command = cd
         print(f"Command set: {self.current_command}")
+
+    def command_buffer(self, command):
+        self.current_command = command
+        return True
