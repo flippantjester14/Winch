@@ -19,8 +19,8 @@ class WinchCommand:
         self.delete_c = 0
 
         # Start button press listener in a background thread
-        self.button_listener_thread = threading.Thread(target=self._listen_for_button_press, daemon=True)
-        self.button_listener_thread.start()
+        # self.button_listener_thread = threading.Thread(target=self._listen_for_button_press, daemon=True)
+        # self.button_listener_thread.start()
 
     def _listen_for_button_press(self):
         """Simulate listening to button presses. Replace with actual button press handling."""
@@ -82,11 +82,15 @@ class WinchCommand:
     
     def read_command(self):
         cmd = self.current_command
-        self.current_command = WinchCommand.Command.CMD_IDLE
+        if cmd != WinchCommand.Command.CMD_IDLE:
+            print(f"Command not idle: {cmd}")
+        else:
+            print("Command idle")
+        # self.current_command = WinchCommand.Command.CMD_IDLE
         return cmd
 
 
-    def set_command(self, command):
+    def set_command(self, cd):
         """Set the current command directly, bypassing button presses."""
-        self.current_command = command
-        print(f"Command set: {command}")
+        self.current_command = cd
+        print(f"Command set: {self.current_command}")

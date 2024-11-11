@@ -11,10 +11,10 @@ class WinchStateMachine:
     STATE_ACTION_DELIVERY_WINCH_DOWN = "action_delivery_winch_down"
     STATE_ACTION_DELIVERY_WINCH_UP = "action_delivery_winch_up"
 
-    def __init__(self, winch):
+    def __init__(self, winch, command):
         self.winch = winch
         self.state = WinchStateMachine.STATE_IDLE
-        self.command = WinchCommand()
+        self.command = command
         self.delivery = Delivery(winch)
         self.state_functions = {
             WinchStateMachine.STATE_IDLE: self._idle,
@@ -70,7 +70,10 @@ class WinchStateMachine:
         elif process_command == self.command.Command.CMD_MODE_PICKUP:
             print("Mode: Pickup")
             self.state = WinchStateMachine.STATE_MODE_PICKUP
+        elif process_command != self.command.Command.CMD_IDLE:
+            print(f"Error: {process_command}")
         else:
+            #print(f"CMD STATE: {process_command}")
             time.sleep(0.1)
         #print(f"process_cmd {process_command}")
 
