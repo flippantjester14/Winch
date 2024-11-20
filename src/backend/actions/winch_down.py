@@ -1,66 +1,61 @@
-import time
 from enum import Enum, auto
+from service.winch_util import WinchUtils
+from service.winch_util import Status
+from hw.motor.motor_controller import MotorConfig
+from hw.motor.motor_controller import MotorControl
 
 class WinchDown:
     class State(Enum):
         WD_STATE_CHECK_LOCK_SWITCH = auto()
         WD_STATE_OPEN_MOTOR_LOCK_SERVO = auto()
-        WD_STATE_WAIT_BEFORE_MOVE = auto()
-        WD_STATE_MOVE_MOTOR_OUT = auto()
-        WD_STATE_DETECT_MOTOR_COMPLETE = auto()
+        WD_STATE_START_MOTOR_ROTATION = auto()
+        WD_STATE_CHECK_MOTOR_COMPLETE = auto()
+
+    Functions = [
+        "_check_lock_switch",
+        "_open_motor_lock_servo",
+        "_start_motor_rotation",
+        "_check_motor_complete",
+    ]
 
     def __init__(self, winch):
         self.winch = winch
+        self.profile = MotorConfig()
         self.state = WinchDown.State.WD_STATE_CHECK_LOCK_SWITCH
-        self.state_functions = {
-            WinchDown.State.WD_STATE_CHECK_LOCK_SWITCH: self._check_lock_switch,
-            WinchDown.State.WD_STATE_OPEN_MOTOR_LOCK_SERVO: self._open_motor_lock_servo,
-            WinchDown.State.WD_STATE_WAIT_BEFORE_MOVE: self._wait_before_move,
-            WinchDown.State.WD_STATE_MOVE_MOTOR_OUT: self._move_motor_out,
-            WinchDown.State.WD_STATE_DETECT_MOTOR_COMPLETE: self._detect_motor_complete,
-        }
+        self.state_functions = {}
+        WinchUtils.state_function(WinchDown.State, WinchDown.Functions, self.state_functions, self)
 
-    def set_initial_sub_state(self):
-        """Initialize the sub-state for the winch down action."""
+    def start(self, profile):
+        self.profile = profile
         self.state = WinchDown.State.WD_STATE_CHECK_LOCK_SWITCH
 
     def execute(self):
-        """Progress through the winch down action based on the current sub-state."""
         func = self.state_functions.get(self.state)
         if func:
             return func()
 
     def _check_lock_switch(self):
-        print("Checking lock switch...")
-        if self.winch.home_position():
-            self.state = WinchDown.State.WD_STATE_OPEN_MOTOR_LOCK_SERVO
-        else:
-            print("Warning: Home position not detected. Proceeding anyway.")
-            self.state = WinchDown.State.WD_STATE_OPEN_MOTOR_LOCK_SERVO
-        return False
+        if not self.winch.is_home():
+            print("WINCH DOWN: Warning: Home position not detected. Proceeding anyway.")
+        self.state = WinchDown.State.WD_STATE_OPEN_MOTOR_LOCK_SERVO
+        return Status.SUCCESS
 
     def _open_motor_lock_servo(self):
-        print("Opening motor lock servo...")
-        self.winch.open_switch()
-        self.state = WinchDown.State.WD_STATE_WAIT_BEFORE_MOVE
-        return False
+        self.winch.servo_control.open_switch()
+        self.state = WinchDown.State.WD_STATE_START_MOTOR_ROTATION
+        return Status.SUCCESS
 
-    def _wait_before_move(self):
-        print("Waiting for 2 seconds...")
-        time.sleep(2)  # Non-blocking wait might be implemented differently if needed
-        self.state = WinchDown.State.WD_STATE_MOVE_MOTOR_OUT
-        return False
+    def _start_motor_rotation(self):
+        self.state = WinchDown.State.WD_STATE_CHECK_MOTOR_COMPLETE
+        return self.profile.motor_profile(self.profile)
 
-    def _move_motor_out(self):
-        print("Moving motor M1 outward...")
-        self.winch.move_motor("M1", speed=50, distance=5000)
-        self.state = WinchDown.State.WD_STATE_DETECT_MOTOR_COMPLETE
-        return False
+    def _check_motor_complete(self):
+        if self.winch.motor_control.is_motor_operation_complete():
+            self.winch.servo_control.lock_switch()
+            return Status.COMPLETE
+        return Status.INPROGRESS
 
-    def _detect_motor_complete(self):
-        print("Detecting if motor has completed outward movement...")
-        if self.winch.is_motor_operation_complete("M1"):
-            print("WinchDown action completed...")
-            return True
-        return False
+
+
+
 

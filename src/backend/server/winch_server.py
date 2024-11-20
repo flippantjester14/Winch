@@ -2,6 +2,107 @@ from flask import Flask, request, jsonify
 from flask_cors import CORS
 import threading
 import logging
+from service.winch_command import WinchCommand
+
+# Flask app and global variables
+#app = Flask(__name__)
+#CORS(app, resources={r"/*": {"origins": "*"}})
+
+app = None
+
+# if app == None:
+#     app = Flask(__name__)
+#     CORS(app, resources={r"/*": {"origins": "*"}})
+#     print("init app")
+
+winch = None  # Placeholder for the Winch instance
+command_lock = None #threading.Lock()
+
+# Set up logging
+logging.basicConfig(level=logging.INFO)
+
+def init_server(winch_instance):
+    """
+    Initialize the global winch instance.
+    """
+    global app
+    # Flask app and global variables
+    app = Flask(__name__)
+    CORS(app, resources={r"/*": {"origins": "*"}})
+
+    global command_lock
+    command_lock = threading.Lock()
+
+    global winch
+    winch = winch_instance
+    register_routes(app)
+
+#@app.route('/api/winch/command', methods=['POST'])
+def send_command():
+    data = request.get_json()
+    command = data.get('command')
+
+    # Validate and process the command
+    if command not in [cmd.name for cmd in winch.command.Command]:
+        logging.error(f"Invalid command: {command}")
+        return jsonify({'error': 'Invalid command'}), 400
+
+    with command_lock:
+        if command == 'CMD_ACTION_DELIVERY_WINCH_DOWN':
+            winch.command.command_buffer(WinchCommand.Command.CMD_ACTION_DELIVERY_WINCH_DOWN)
+            logging.info("Command received: Winch Down")
+        elif command == 'CMD_ACTION_DELIVERY_WINCH_UP':
+            winch.command.command_buffer(WinchCommand.Command.CMD_ACTION_DELIVERY_WINCH_UP)
+            logging.info("Command received: Winch Up")
+        elif command == 'CMD_MODE_STANDBY':
+            winch.command.command_buffer(WinchCommand.Command.CMD_MODE_STANDBY)
+            logging.info("Command received: Standby")
+        elif command == 'CMD_MODE_DELIVERY':
+            winch.command.command_buffer(WinchCommand.Command.CMD_MODE_DELIVERY)
+            logging.info("Command received: Delivery")
+        elif command == 'CMD_MODE_PICKUP':
+            winch.command.command_buffer(WinchCommand.Command.CMD_MODE_PICKUP)
+            logging.info("Command received: Pickup")
+        else:
+            logging.error("Invalid command received")
+            return jsonify({'error': 'Invalid command'}), 400
+
+    return jsonify({'status': 'Command sent successfully'}), 200
+
+#@app.route('/api/winch/status', methods=['GET'])
+def get_status():
+    status = {
+        'state': str(winch.handler.state),
+        'is_busy': winch.busy,
+    }
+    return jsonify(status)
+
+#@app.route('/api/winch/current_command', methods=['GET'])
+def get_current_command():
+    command = str(winch.command.current_command)
+    return jsonify({'current_command': command})
+
+def register_routes(app: Flask):
+    # Register all routes for this API
+    print("Registering routes...")
+    app.route('/api/winch/status', methods=['GET'])(get_status)
+    app.route('/api/winch/command', methods=['POST'])(send_command)
+    app.route('/api/winch/current_command', methods=['GET'])(get_current_command)
+    print("Routes registered successfully.")
+
+def run_app(host='0.0.0.0', port=5000):
+    """
+    Run the Flask app.
+    """
+    global app
+    app.run(host=host, port=port, debug=True)
+
+
+
+'''from flask import Flask, request, jsonify
+from flask_cors import CORS
+import threading
+import logging
 
 class WinchServer:
     def __init__(self, winch):
@@ -29,7 +130,7 @@ class WinchServer:
 
             # Send command with thread safety
             with self.command_lock:
-                if winch.command.command_buffer():
+                if self.winch.command.command_buffer(command):
                     return jsonify({'status': 'Command sent successfully'}), 200
                 else:
                     return jsonify({'error': 'Invalid command'}), 400
@@ -49,4 +150,6 @@ class WinchServer:
 
     def run(self, host='0.0.0.0', port=5000):
         """Run the Flask server to handle API requests."""
-        self.app.run(host=host, port=port, debug=True)
+        while True:
+            self.app.run(host=host, port=port, debug=False)
+'''

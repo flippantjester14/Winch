@@ -1,46 +1,47 @@
 from enum import Enum, auto
-
-class WinchUpSubState(Enum):
-    MOVE_MOTOR_IN = auto()
-    CHECK_LOCK_SWITCH_REEL_IN = auto()
-    CLOSE_MOTOR_LOCK_SERVO = auto()
+from service.winch_util import WinchUtils
+from service.winch_util import Status
+from hw.motor.motor_controller import MotorConfig
 
 class WinchUp:
+    class State(Enum):
+        WU_STATE_OPEN_MOTOR_LOCK_SERVO = auto()
+        WU_STATE_START_MOTOR_ROTATION = auto()
+        WU_STATE_CHECK_MOTOR_COMPLETE = auto()
+
+    Functions = [
+        "_open_motor_lock_servo",
+        "_start_motor_rotation",
+        "_check_motor_complete",
+    ]
+
     def __init__(self, winch):
         self.winch = winch
-        self.sub_state = WinchUpSubState.MOVE_MOTOR_IN
-        self.state_functions = {
-            WinchUpSubState.MOVE_MOTOR_IN: self._move_motor_in,
-            WinchUpSubState.CHECK_LOCK_SWITCH_REEL_IN: self._check_lock_switch_reel_in,
-            WinchUpSubState.CLOSE_MOTOR_LOCK_SERVO: self._close_motor_lock_servo,
-        }
+        self.profile = MotorConfig()
+        self.state = WinchUp.State.WU_STATE_OPEN_MOTOR_LOCK_SERVO
+        self.state_functions = {}
+        WinchUtils.state_function(WinchUp.State, WinchUp.Functions, self.state_functions, self)
 
-    def set_initial_sub_state(self):
-        """Initialize the sub-state for the winch up action."""
-        self.sub_state = WinchUpSubState.MOVE_MOTOR_IN
+    def start(self, profile):
+        self.profile = profile
+        self.state = WinchUp.State.WU_STATE_OPEN_MOTOR_LOCK_SERVO
 
     def execute(self):
-        """Progress through the winch up action based on the current sub-state."""
-        func = self.state_functions.get(self.sub_state)
+        func = self.state_functions.get(self.state)
         if func:
             return func()
 
-    def _move_motor_in(self):
-        print("Reeling in motor M1...")
-        self.winch.move_motor("M1", speed=50)  # Example reeling in speed
-        self.sub_state = WinchUpSubState.CHECK_LOCK_SWITCH_REEL_IN
-        return False
+    def _open_motor_lock_servo(self):
+        self.winch.servo_control.open_switch()
+        self.state = WinchUp.State.WU_STATE_START_MOTOR_ROTATION
+        return Status.SUCCESS
 
-    def _check_lock_switch_reel_in(self):
-        print("Checking lock switch during reel-in...")
-        if self.winch.home_position():
-            self.sub_state = WinchUpSubState.CLOSE_MOTOR_LOCK_SERVO
-        else:
-            # If lock switch not detected, continue reeling in
-            self.sub_state = WinchUpSubState.MOVE_MOTOR_IN
-        return False
+    def _start_motor_rotation(self):
+        self.state = WinchUp.State.WU_STATE_CHECK_MOTOR_COMPLETE
+        return self.profile.motor_profile(self.profile)
 
-    def _close_motor_lock_servo(self):
-        print("Closing motor lock servo...")
-        self.winch.lock_switch()
-        return True
+    def _check_motor_complete(self):
+        if self.winch.motor_control.is_motor_operation_complete():
+            self.winch.servo_control.lock_switch()
+            return Status.COMPLETE
+        return Status.INPROGRESS

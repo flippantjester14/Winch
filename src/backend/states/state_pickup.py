@@ -11,7 +11,7 @@ class PickUp:
         self.winch = winch
         self.sub_state = PickupSubState.REELING_OUT  # Start with the first sub-state
         self.motor_complete = True
-
+'''
     def execute(self):
         """Execute based on the current sub-state."""
 
@@ -55,3 +55,4 @@ class PickUp:
 
     def _motor_complete_cb(self):
         self.motor_complete = True
+'''
