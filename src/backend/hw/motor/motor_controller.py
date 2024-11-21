@@ -21,7 +21,7 @@ class MotorControl:
     def __init__(self, winch):
         self.winch = winch
         self.address = 0x80
-        self.controller = Roboclaw("/dev/ttyAMA4", 38400)
+        self.controller = Roboclaw("/dev/ttyAMA1", 38400)
         self.Kd = 0.25
         self.Ki = 0.5
         self.Kp = 1.0
@@ -126,6 +126,20 @@ class MotorControl:
             return Status.ERROR
 
         self.controller.ForwardM1(self.address, profile.speed1)
+        self.controller.ForwardM2(self.address, profile.speed2)
+
+        return self._thread_start()
+
+    def motor_SpeedAccelM1_ForwardM2(self, profile):
+        if self._rotation_in_progress or profile.callback == None:
+            return Status.FAIL
+        else:
+            self.callback = profile.callback
+
+        if not (profile.accel1 and profile.speed1 and profile.speed2):
+            return Status.ERROR
+
+        self.controller.SpeedAccelM1(self.address, profile.accel1, profile.speed1)
         self.controller.ForwardM2(self.address, profile.speed2)
 
         return self._thread_start()
