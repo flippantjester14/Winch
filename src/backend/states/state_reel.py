@@ -9,45 +9,69 @@ class Reel:
     def __init__(self, winch):
         self.winch = winch
         self.winch_down_profile = MotorConfig()
-        self.reelout_distance = 1
+        self.winch_up_profile = MotorConfig()
+        self.reel_distance = 1
         self.action = None
 
     def _set_winch_down_profile(self):
         self.winch_down_profile.accel1 = 500
         self.winch_down_profile.speed1 = 3000
         self.winch_down_profile.decel1 = 500
-        self.winch_down_profile.dist1 = self.reelout_distance
+        self.winch_down_profile.dist1 = self.reel_distance
         self.winch_down_profile.accel2 = None
         self.winch_down_profile.speed2 = 80
         self.winch_down_profile.decel2 = None
         self.winch_down_profile.dist2 = None
-        self.winch_down_profile.callback = self.winch.handler.reelout.cb_reelout_distance_complete
+        self.winch_down_profile.callback = self.winch.handler.reel.cb_winch_down_distance_complete
         self.winch_down_profile.motor_profile = self.winch.motor_control.motor_SpeedAccelDeccelPositionM1_ForwardM2
 
-    def reelout_start_wd(self):
+    def _set_winch_up_profile(self):
+        self.winch_up_profile.accel1 = None
+        self.winch_up_profile.speed1 = 50
+        self.winch_up_profile.decel1 = None
+        self.winch_up_profile.dist1 = None
+        self.winch_up_profile.accel2 = None
+        self.winch_up_profile.speed2 = 80
+        self.winch_up_profile.decel2 = None
+        self.winch_up_profile.dist2 = None
+        self.winch_up_profile.callback = self.winch.handler.reel.cb_winch_up_home_detect
+        self.winch_up_profile.motor_profile = self.winch.motor_control.motor_ForwardM1_ForwardM2
+
+    def reel_out_start(self):
         self._set_winch_down_profile()
         self.action = self.winch.wd_action
         self.action.start(self.winch_down_profile)
 
-    def reelout_run(self):
-        if self.action == None:
-            self.reelout_start_wd()
+    def reel_in_start(self):
+        self._set_winch_up_profile()
+        self.action = self.winch.wu_action
+        self.action.start(self.winch_up_profile)
+
+    def reel_run(self):
         status = self.action.execute()
         if status == Status.FAIL or status == Status.ERROR:
-            print("REELOUT: Failed!")
+            print("REEL: Failed!")
         elif status == Status.SUCCESS or status == Status.INPROGRESS:
             return Status.INPROGRESS
-        self.action = None
         return Status.COMPLETE
 
-    def cb_reelout_distance_complete(self):
+    def winch_distance_set(self, distance):
+        self.reel_distance = distance[0] << 8 | distance
+        print(f"REEL: Distance set = {self.reel_distance}")
+
+    def cb_winch_down_distance_complete(self):
         motor = self.winch.motor_control
         buffers = (0, 0, 0)
         while buffers[1] != 0x80:
             buffers = motor.controller.ReadBuffers(motor.address)
-        print("REELOUT: distance reached")
+        print("REEL: distance reached")
         return Status.SUCCESS
 
+    def cb_winch_up_home_detect(self):
+        while not self.winch.is_home():
+            pass
+        print("Home detect")
+        return Status.SUCCESS
 
 
 

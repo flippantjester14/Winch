@@ -4,6 +4,7 @@ from actions.winch_up import WinchUp
 from hw.motor.motor_controller import MotorConfig
 from service.winch_util import Status
 from service.winch_util import WinchUtils
+import time
 
 class StandBy:
     class State(Enum):
@@ -57,6 +58,7 @@ class StandBy:
         self.action = self.winch.wd_action
         self.action.start(self.winch_down_profile)
         self.state = StandBy.State.SB_STATE_WD
+        return Status.INPROGRESS
 
     def _winch_down(self):
         status = self.action.execute()
@@ -70,6 +72,7 @@ class StandBy:
             self.action = self.winch.wu_action
             self.action.start(self.winch_up_profile)
             self.state = StandBy.State.SB_STATE_WU
+            time.sleep(1)
             return Status.INPROGRESS
 
     def _winch_up(self):
