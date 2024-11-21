@@ -14,8 +14,7 @@ class ServoControl:
         self.servo = pigpio.pi()
         self.servo.set_mode(self.io, self.mode)
         self.servo.set_PWM_frequency(self.io, self.freq)
-        #self.lock_switch()
-        self.open_switch()
+        self.lock_switch()
     
     def lock_switch(self):
         self.servo.hardware_PWM(self.io, 50, 90000)

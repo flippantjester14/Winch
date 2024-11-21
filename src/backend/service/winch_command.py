@@ -6,11 +6,19 @@ from collections import deque
 class WinchCommand:
     class Command(Enum):
         CMD_IDLE = auto()
-        CMD_MODE_STANDBY = auto()
         CMD_MODE_DELIVERY = auto()
         CMD_MODE_PICKUP = auto()
+        CMD_MODE_STANDBY = auto()
+        CMD_MODE_REEL = auto()
         CMD_ACTION_DELIVERY_WINCH_DOWN = auto()
         CMD_ACTION_DELIVERY_WINCH_UP = auto()
+        CMD_ACTION_DELIVERY_WINCH_DISTANCE = auto()
+        CMD_ACTION_PICKUP_WINCH_DOWN = auto()
+        CMD_ACTION_PICKUP_WINCH_UP = auto()
+        CMD_ACTION_PICKUP_WINCH_DISTANCE = auto()
+        CMD_ACTION_REEL_WINCH_DOWN = auto()
+        CMD_ACTION_REEL_WINCH_UP = auto()
+        CMD_ACTION_REEL_WINCH_DISTANCE = auto()
 
     def __init__(self, winch):
         self.winch = winch

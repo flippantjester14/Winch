@@ -1,58 +1,73 @@
 from enum import Enum, auto
-
-class PickupSubState(Enum):
-    REELING_OUT = auto()
-    WAITING_FOR_PICKUP = auto()
-    REELING_IN = auto()
-    COMPLETED = auto()
+from actions.winch_down import WinchDown
+from actions.winch_up import WinchUp
+from hw.motor.motor_controller import MotorConfig
+from service.winch_util import Status
 
 class PickUp:
     def __init__(self, winch):
         self.winch = winch
-        self.sub_state = PickupSubState.REELING_OUT  # Start with the first sub-state
-        self.motor_complete = True
-'''
-    def execute(self):
-        """Execute based on the current sub-state."""
+        self.winch_down_profile = MotorConfig()
+        self.winch_up_profile = MotorConfig()
+        self.pickup_distance = 1
+        self.action = None
 
-        if not self.motor_complete:
-            return False
-        
-        if self.sub_state == PickupSubState.REELING_OUT:
-            print("Pickup: Reeling out...")
-            self.motor_complete = False
-            self.winch.move_motor("M1", self._motor_complete_cb, speed=50, distance=100)
-            # Transition to the next sub-state
-            self.sub_state = PickupSubState.WAITING_FOR_PICKUP
-            return False
+    def _set_winch_down_profile(self):
+        self.winch_down_profile.accel1 = 200
+        self.winch_down_profile.speed1 = 3000
+        self.winch_down_profile.decel1 = 300
+        self.winch_down_profile.dist1 = self.pickup_distance
+        self.winch_down_profile.accel2 = None
+        self.winch_down_profile.speed2 = 80
+        self.winch_down_profile.decel2 = None
+        self.winch_down_profile.dist2 = None
+        self.winch_down_profile.callback = self.winch.handler.pickup.cb_winch_down_distance_complete
+        self.winch_down_profile.motor_profile = self.winch.motor_control.motor_SpeedAccelDeccelPositionM1_ForwardM2
 
-        elif self.sub_state == PickupSubState.WAITING_FOR_PICKUP:
-            print("Pickup: Waiting for pickup confirmation...")
-            if self.is_pickup_ready():  # Assume this checks some condition
-                self.sub_state = PickupSubState.REELING_IN
-            return False
+    def _set_winch_up_profile(self):
+        self.winch_up_profile.accel1 = None
+        self.winch_up_profile.speed1 = 50
+        self.winch_up_profile.decel1 = None
+        self.winch_up_profile.dist1 = None
+        self.winch_up_profile.accel2 = None
+        self.winch_up_profile.speed2 = 80
+        self.winch_up_profile.decel2 = None
+        self.winch_up_profile.dist2 = None
+        self.winch_up_profile.callback = self.winch.handler.pickup.cb_winch_up_home_detect
+        self.winch_up_profile.motor_profile = self.winch.motor_control.motor_ForwardM1_ForwardM2
 
-        elif self.sub_state == PickupSubState.REELING_IN:
-            print("Pickup: Reeling in...")
-            self.motor_complete = False
-            self.winch.move_motor("M1", self._motor_complete_cb, speed=50)
-            if self.is_pickup_complete():
-                self.sub_state = PickupSubState.COMPLETED
-            return False
+    def pickup_start_wd(self):
+        self._set_winch_down_profile()
+        self.action = self.winch.wd_action
+        self.action.start(self.winch_down_profile)
 
-        elif self.sub_state == PickupSubState.COMPLETED:
-            print("Pickup: Completed, transitioning to standby.")
-            self.winch.lock_switch()
-            return True
+    def pickup_start_wu(self):
+        self._set_winch_up_profile()
+        self.action = self.winch.wu_action
+        self.action.start(self.winch_up_profile)
 
-    def is_pickup_ready(self):
-        # Placeholder for checking if pickup is ready
-        return True  # Replace with actual condition
+    def pickup_run(self):
+        status = self.action.execute()
+        if status == Status.FAIL or status == Status.ERROR:
+            print("PICKUP: Failed!")
+        elif status == Status.SUCCESS or status == Status.INPROGRESS:
+            return Status.INPROGRESS
+        return Status.COMPLETE
 
-    def is_pickup_complete(self):
-        # Placeholder for checking if pickup is complete
-        return True  # Replace with actual condition
+    def winch_distance_set(self, distance):
+        self.pickup_distance = distance[0] << 8 | distance
+        print(f"PICKUP: Distance set = {self.pickup_distance}")
 
-    def _motor_complete_cb(self):
-        self.motor_complete = True
-'''
+    def cb_winch_down_distance_complete(self):
+        motor = self.winch.motor_control
+        buffers = (0, 0, 0)
+        while buffers[1] != 0x80:
+            buffers = motor.controller.ReadBuffers(motor.address)
+        print("PICKUP: distance reached")
+        return Status.SUCCESS
+
+    def cb_winch_up_home_detect(self):
+        while not self.winch.is_home():
+            pass
+        print("Home detect")
+        return Status.SUCCESS

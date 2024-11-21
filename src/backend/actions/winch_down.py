@@ -28,6 +28,7 @@ class WinchDown:
     def start(self, profile):
         self.profile = profile
         self.state = WinchDown.State.WD_STATE_CHECK_LOCK_SWITCH
+        print("ACTION DOWN: Starting")
 
     def execute(self):
         func = self.state_functions.get(self.state)
@@ -41,16 +42,20 @@ class WinchDown:
         return Status.SUCCESS
 
     def _open_motor_lock_servo(self):
+        print("ACTION DOWN: Opening lock")
         self.winch.servo_control.open_switch()
         self.state = WinchDown.State.WD_STATE_START_MOTOR_ROTATION
         return Status.SUCCESS
 
     def _start_motor_rotation(self):
+        print("ACTION DOWN: Starting motor")
         self.state = WinchDown.State.WD_STATE_CHECK_MOTOR_COMPLETE
         return self.profile.motor_profile(self.profile)
 
     def _check_motor_complete(self):
+        print("ACTION DOWN: Checking complete")
         if self.winch.motor_control.is_motor_operation_complete():
+            print("ACTION DOWN: Completed")
             self.winch.servo_control.lock_switch()
             return Status.COMPLETE
         return Status.INPROGRESS

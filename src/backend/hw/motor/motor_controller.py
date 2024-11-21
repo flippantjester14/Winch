@@ -25,27 +25,27 @@ class MotorControl:
         self.Kd = 0.25
         self.Ki = 0.5
         self.Kp = 1.0
-        self.qpps = 44000
+        self.qpps = 4000
         self._rotation_in_progress = False
         self.callback = None
         self._start()
 
     def _set_velocity_pid(self):
-        P = 6.13 #4.95
-        I = 0.635 #0.57
+        P = 4.95
+        I = 0.57
         D = 0
-        QPPS = 4125 #44000
+        QPPS = 4000
         self.controller.SetM1VelocityPID(self.address, P, I, D, QPPS)
         self.controller.SetM2VelocityPID(self.address, P, I, D, QPPS)
 
     def _set_position_pid(self):
-        P = 8.02 #7.187
+        P = 7.187
         I = 0
         D = 0
         MaxI = 0
         DZ = 0
-        MinP = -1000000
-        MaxP = 1000000
+        MinP = -10000000
+        MaxP = 10000
         self.controller.SetM1PositionPID(self.address,P,I,D,MaxI,DZ,MinP,MaxP)
         self.controller.SetM2PositionPID(self.address,P,I,D,MaxI,DZ,MinP,MaxP)
 
@@ -73,7 +73,10 @@ class MotorControl:
         if version[0] == False:
             print("MOTOR CONTROL: GETVERSION Failed")
         else:
-            print(repr(version[1]))
+            if version[1] == "USB Roboclaw 2x15a v4.2.8\n":
+                print(repr(version[1]))
+            else:
+                print(f"MOTOR CONTROL: Version mismatch. Expected: 'USB Roboclaw 2x15a v4.2.8\\n', Got: {repr(version[1])}")
 
         self._set_velocity_pid()
         self._set_position_pid()
@@ -85,7 +88,6 @@ class MotorControl:
         if motor == "M1M2":
             self.controller.ForwardM1(self.address, 0)
             self.controller.ForwardM2(self.address, 0)
-            print("Stoping M1M2")
         elif motor == "M1":
             self.controller.ForwardM1(self.address, 0)
         elif motor == "M2":
@@ -108,9 +110,6 @@ class MotorControl:
 
         pos = self._distance_to_pos_count(profile.dist1)
 
-        self._set_velocity_pid()
-        self._set_position_pid()
-
         self.controller.ResetEncoders(self.address)
         self.controller.SpeedAccelDeccelPositionM1(self.address,profile.accel1,profile.speed1,profile.decel1,pos,0)
         self.controller.ForwardM2(self.address, profile.speed2)
@@ -126,11 +125,7 @@ class MotorControl:
         if not (profile.speed1 and profile.speed2):
             return Status.ERROR
 
-        #self.controller.ForwardM1(self.address, profile.speed1)
-        print("NOTE_________________________________________________________")
-        print("Please correct the encoder and revert this code to forward")
-        print("NOTE_________________________________________________________")
-        self.controller.BackwardM1(self.address, profile.speed1)
+        self.controller.ForwardM1(self.address, profile.speed1)
         self.controller.ForwardM2(self.address, profile.speed2)
 
         return self._thread_start()

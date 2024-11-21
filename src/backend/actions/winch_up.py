@@ -25,6 +25,7 @@ class WinchUp:
     def start(self, profile):
         self.profile = profile
         self.state = WinchUp.State.WU_STATE_OPEN_MOTOR_LOCK_SERVO
+        print("ACTION UP: Starting")
 
     def execute(self):
         func = self.state_functions.get(self.state)
@@ -34,14 +35,18 @@ class WinchUp:
     def _open_motor_lock_servo(self):
         self.winch.servo_control.open_switch()
         self.state = WinchUp.State.WU_STATE_START_MOTOR_ROTATION
+        print("ACTION UP: Opening motor lock")
         return Status.SUCCESS
 
     def _start_motor_rotation(self):
         self.state = WinchUp.State.WU_STATE_CHECK_MOTOR_COMPLETE
+        print("ACTION UP: Starting motor")
         return self.profile.motor_profile(self.profile)
 
     def _check_motor_complete(self):
+        print("ACTION UP: Checking for complete")
         if self.winch.motor_control.is_motor_operation_complete():
             self.winch.servo_control.lock_switch()
+            print("ACTION UP: Complete")
             return Status.COMPLETE
         return Status.INPROGRESS

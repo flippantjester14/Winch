@@ -10,10 +10,8 @@ class Delivery:
         self.winch = winch
         self.winch_down_profile = MotorConfig()
         self.winch_up_profile = MotorConfig()
-        self.delivery_distance = 1
+        self.delivery_distance = 2
         self.action = None
-        self.action_down = WinchDown(winch)
-        self.action_up = WinchUp(winch)
 
     def _set_winch_down_profile(self):
         self.winch_down_profile.accel1 = 200
@@ -70,6 +68,7 @@ class Delivery:
         buffers = (0, 0, 0)
         while buffers[1] != 0x80:
             buffers = motor.controller.ReadBuffers(motor.address)
+        print("DELIVERY: distance reached")
         return Status.SUCCESS
 
     def cb_winch_up_home_detect(self):

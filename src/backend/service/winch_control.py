@@ -18,24 +18,7 @@ class Winch:
         self.wd_action = WinchDown(self)
         self.wu_action = WinchUp(self)
         print("WINCH: Init complete")
-
-    def log_action(self, action):
-        print(f"Logging action: {action}")
     
-    '''def move_motor(self, motor, speed, distance=None):
-        self.motor_control.move_motor(motor, speed, distance)'''
-    
-    '''def is_motor_operation_complete(self, motor):
-        return self.motor_control.move_complete(motor)'''
-    
-    '''def lock_switch(self):
-        print("Locking M1")
-        self.servo_control.lock_switch()'''
-
-    '''def open_switch(self):
-        print("Releasing M1")
-        self.servo_control.open_switch()'''
-
     def is_home(self):
         """If switch is pressed, home is detected"""
         return self.switch_control.sitch_pressed()
