@@ -43,9 +43,9 @@ def send_command():
     command = data.get('command')
 
     # Validate and process the command
-    if command not in [cmd.name for cmd in winch.command.Command]:
-        logging.error(f"Invalid command: {command}")
-        return jsonify({'error': 'Invalid command'}), 400
+    #if command not in [cmd.name for cmd in winch.command.Command]:
+        #logging.error(f"Invalid command: {command}")
+        #return jsonify({'error': 'Invalid command'}), 400
 
     with command_lock:
         if command == 'CMD_ACTION_DELIVERY_WINCH_DOWN':
@@ -53,6 +53,12 @@ def send_command():
             logging.info("Command received: Winch Down")
         elif command == 'CMD_ACTION_DELIVERY_WINCH_UP':
             winch.command.command_buffer(WinchCommand.Command.CMD_ACTION_DELIVERY_WINCH_UP)
+            logging.info("Command received: Winch Up")
+        elif command == 'CMD_ACTION_PICKUP_WINCH_DOWN':
+            winch.command.command_buffer(WinchCommand.Command.CMD_ACTION_PICKUP_WINCH_DOWN)
+            logging.info("Command received: Winch Down")
+        elif command == 'CMD_ACTION_PICKUP_WINCH_UP':
+            winch.command.command_buffer(WinchCommand.Command.CMD_ACTION_PICKUP_WINCH_UP)
             logging.info("Command received: Winch Up")
         elif command == 'CMD_MODE_STANDBY':
             winch.command.command_buffer(WinchCommand.Command.CMD_MODE_STANDBY)
@@ -63,6 +69,14 @@ def send_command():
         elif command == 'CMD_MODE_PICKUP':
             winch.command.command_buffer(WinchCommand.Command.CMD_MODE_PICKUP)
             logging.info("Command received: Pickup")
+        elif command == 'Emergency_Reelout':
+            winch.command.command_buffer(WinchCommand.Command.CMD_MODE_REEL)
+            winch.command.command_buffer(WinchCommand.Command.CMD_ACTION_REEL_WINCH_DOWN)
+            logging.info("Command received: Emergency reelout")
+        elif command == 'CALIBRATION':
+            winch.command.command_buffer(WinchCommand.Command.CMD_MODE_REEL)
+            winch.command.command_buffer(WinchCommand.Command.CMD_ACTION_REEL_WINCH_UP)
+            logging.info("Command received: Calibration")
         else:
             logging.error("Invalid command received")
             return jsonify({'error': 'Invalid command'}), 400
@@ -82,12 +96,33 @@ def get_current_command():
     command = str(winch.command.current_command)
     return jsonify({'current_command': command})
 
+# Route to get the current state of the winch
+#@app.route('/api/winch/set_distance', methods=['POST'])
+def set_distance():
+    data = request.get_json()
+    distance = data.get('distance')
+
+    if not isinstance(distance, (int, float)) or distance <= 0:
+        return jsonify({'error': 'Invalid distance'}), 400
+
+    with command_lock:
+        # winch.distance = distance  # Set the distance in the winch object
+        #buf = (WinchCommand.Command.CMD_MODE_SET_DISTANCE, distance)
+        winch.command.command_buffer(WinchCommand.Command.CMD_ACTION_DELIVERY_WINCH_DISTANCE)
+        winch.command.command_buffer(distance)
+        #time.sleep(0.1)
+        # winch.command.set_command(distance)
+        logging.info(f'Distance set to: {distance} cm')
+
+    return jsonify({'status': 'Distance set successfully'}), 200
+
 def register_routes(app: Flask):
     # Register all routes for this API
     print("Registering routes...")
     app.route('/api/winch/status', methods=['GET'])(get_status)
     app.route('/api/winch/command', methods=['POST'])(send_command)
     app.route('/api/winch/current_command', methods=['GET'])(get_current_command)
+    app.route('/api/winch/set_distance', methods=['POST'])(set_distance)
     print("Routes registered successfully.")
 
 def run_app(host='0.0.0.0', port=5000):

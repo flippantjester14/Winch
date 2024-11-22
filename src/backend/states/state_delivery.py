@@ -10,14 +10,14 @@ class Delivery:
         self.winch = winch
         self.winch_down_profile = MotorConfig()
         self.winch_up_profile = MotorConfig()
-        self.delivery_distance = -2
+        self.delivery_distance = 200
         self.action = None
 
     def _set_winch_down_profile(self):
         self.winch_down_profile.accel1 = 200
         self.winch_down_profile.speed1 = 3000
         self.winch_down_profile.decel1 = 300
-        self.winch_down_profile.dist1 = self.delivery_distance
+        self.winch_down_profile.dist1 = -self.delivery_distance
         self.winch_down_profile.accel2 = None
         self.winch_down_profile.speed2 = 80
         self.winch_down_profile.decel2 = None
@@ -60,7 +60,7 @@ class Delivery:
         print(f"DELIVERY: Speed set = {self.delivery_speed}")
 
     def winch_distance_set(self, distance):
-        self.delivery_distance = distance[0] << 8 | distance
+        self.delivery_distance = int(distance)
         print(f"DELIVERY: Distance set = {self.delivery_distance}")
 
     def cb_winch_down_distance_complete(self):

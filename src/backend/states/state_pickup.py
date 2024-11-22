@@ -9,14 +9,14 @@ class PickUp:
         self.winch = winch
         self.winch_down_profile = MotorConfig()
         self.winch_up_profile = MotorConfig()
-        self.pickup_distance = 1
+        self.pickup_distance = 100
         self.action = None
 
     def _set_winch_down_profile(self):
         self.winch_down_profile.accel1 = 200
         self.winch_down_profile.speed1 = 3000
         self.winch_down_profile.decel1 = 300
-        self.winch_down_profile.dist1 = self.pickup_distance
+        self.winch_down_profile.dist1 = -self.pickup_distance
         self.winch_down_profile.accel2 = None
         self.winch_down_profile.speed2 = 80
         self.winch_down_profile.decel2 = None

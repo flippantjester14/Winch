@@ -22,7 +22,7 @@ class StandBy:
         self.winch = winch
         self.winch_down_profile = MotorConfig()
         self.winch_up_profile = MotorConfig()
-        self.standby_distance = 0.1
+        self.standby_distance = 10
         self.action = None
         self.state = StandBy.State.SB_STATE_START
         self.state_functions = {}
@@ -32,7 +32,7 @@ class StandBy:
         self.winch_down_profile.accel1 = 4000
         self.winch_down_profile.speed1 = 4000
         self.winch_down_profile.decel1 = 4000
-        self.winch_down_profile.dist1 = self.standby_distance
+        self.winch_down_profile.dist1 = -self.standby_distance
         self.winch_down_profile.accel2 = None
         self.winch_down_profile.speed2 = 80
         self.winch_down_profile.decel2 = None

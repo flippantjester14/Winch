@@ -6,9 +6,21 @@
   let distance = 0;
   let isLoading = false;
   let maintainanceOpen = false;
+  let delivery = false;
+  let pickup = false;
+  let reelout = false;
 
   async function sendCommand(command) {
     isLoading = true;
+    if(command == 'CMD_MODE_DELIVERY'){
+          delivery = true;
+    }
+    if(command == 'CMD_MODE_PICKUP'){
+          pickup = true;
+    }
+    if(command == 'Emergency_Reelout' || command == 'CALIBRATION'){
+          reelout = true;
+    }
     try {
       const response = await api.post('/winch/command', { command });
       console.log('Response:', response.data);
@@ -19,21 +31,49 @@
     }
   }
 
+   async function setDistance() {
+    isLoading = true;
+    try {
+      const response = await api.post('/winch/set_distance', { distance });
+      console.log('Distance set:', response.data);
+      alert(response.data.status);
+    } catch (error) {
+      console.error('Error setting distance:', error);
+      alert('Failed to set distance');
+    } finally {
+      isLoading = false;
+    }
+  }
+
   function handleWinchUpDown(direction) {
-    sendCommand(`CMD_ACTION_DELIVERY_WINCH_${direction.toUpperCase()}`);
+    if(delivery){
+         sendCommand(`CMD_ACTION_DELIVERY_WINCH_${direction.toUpperCase()}`);
+         delivery = false;
+    }
+    if(pickup){
+         sendCommand(`CMD_ACTION_PICKUP_WINCH_${direction.toUpperCase()}`);
+         pickup = false;
+    }
+    if(reelout){
+         sendCommand(`CMD_ACTION_REEL_WINCH_${direction.toUpperCase()}`);
+         reelout = false;
+    }
+
   }
 </script>
 
 <div class="winch-controls">
   <div class="main-controls">
-    <div class="distance-display">0m</div>
+    <div class="distance-display" on:click={setDistance}>
+      {distance} cm
+    </div>
     <input 
       type="number" 
       bind:value={distance} 
       min="0" 
-      max="100" 
-      step="0.1" 
-      placeholder="Meter" 
+      max="3500" 
+      step="1" 
+      placeholder="Centimeter" 
       class="meter-input" 
     />
     <button 
@@ -79,7 +119,7 @@
       Activate
     </button>
     <button 
-      on:click={() => sendCommand('CALIBRATE')} 
+      on:click={() => sendCommand('CALIBRATION')} 
       disabled={isLoading} 
       class="control-btn"
     >
@@ -109,7 +149,7 @@
       <button class="control-btn">M1 OFF</button>
       <button class="control-btn">M2 OFF</button>
       <button class="control-btn">LOCK</button>
-      <button class="emergency-btn">EMERGENCY REELOUT</button>
+      <button class="emergency-btn" on:click={() => sendCommand('Emergency_Reelout')}>EMERGENCY REELOUT</button>
     </div>
   {/if}
 </div>

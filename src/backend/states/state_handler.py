@@ -91,12 +91,12 @@ class WinchStateMachine:
 
         if process_command == self.command.Command.CMD_ACTION_PICKUP_WINCH_DOWN:
             print("PICKUP: Winch down")
-            self.pickup.delivery_start_wd()
+            self.pickup.pickup_start_wd()
             self.state = WinchStateMachine.State.STATE_ACTION_PICKUP_WD
 
         elif process_command == self.command.Command.CMD_ACTION_PICKUP_WINCH_UP:
             print("PICKUP: Winch up")
-            self.pickup.delivery_start_wu()
+            self.pickup.pickup_start_wu()
             self.state = WinchStateMachine.State.STATE_ACTION_PICKUP_WU
 
         elif process_command == self.command.Command.CMD_ACTION_PICKUP_WINCH_DISTANCE:
@@ -136,7 +136,7 @@ class WinchStateMachine:
             self.state = WinchStateMachine.State.STATE_IDLE
 
     def _action_delivery_distance(self):
-        distance = self.command.read_command(2)
+        distance = self.command.read_command()
         if distance == None:
             return
         self.delivery.winch_distance_set(distance)

@@ -10,14 +10,14 @@ class Reel:
         self.winch = winch
         self.winch_down_profile = MotorConfig()
         self.winch_up_profile = MotorConfig()
-        self.reel_distance = 1
+        self.reel_distance = 1000
         self.action = None
 
     def _set_winch_down_profile(self):
         self.winch_down_profile.accel1 = 500
         self.winch_down_profile.speed1 = 3000
         self.winch_down_profile.decel1 = 500
-        self.winch_down_profile.dist1 = self.reel_distance
+        self.winch_down_profile.dist1 = -self.reel_distance
         self.winch_down_profile.accel2 = None
         self.winch_down_profile.speed2 = 80
         self.winch_down_profile.decel2 = None

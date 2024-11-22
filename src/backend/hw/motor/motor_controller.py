@@ -59,8 +59,8 @@ class MotorControl:
 
     def _distance_to_pos_count(self, distance):
         # For 1000 pos count, approx 25cm moves from M1
-        distance_cm = distance * 100
-        return distance_cm * 40
+        #distance_cm = distance * 100
+        return distance * 40
 
     def _rotation_handler(self):
         self.callback()
