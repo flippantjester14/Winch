@@ -3,29 +3,35 @@
   import WinchStatus from './WinchStatus.svelte';
 </script>
 
-<main class="container mx-auto p-4">
-  <div class="card w-full max-w-2xl mx-auto bg-white shadow-lg rounded-lg overflow-hidden">
-    <div class="p-6">
-      <h1 class="text-2xl font-bold mb-2">RedWing Winch Control System</h1>
-      <p class="text-gray-600 mb-4">Control and monitor your winch operations</p>
-      <CommandButtons />
-      <WinchStatus />
-    </div>
+<main class="container">
+  <div class="card">
+    <h1 class="title">RedWing Winch Controller</h1>
+    <CommandButtons />
+    <WinchStatus />
   </div>
 </main>
 
 <style>
   :global(body) {
-    background-color: #f0f0f0;
+    background-color: #1a1a1a;
     font-family: Arial, sans-serif;
+    color: #ffffff;
+    margin: 0;
+    padding: 0;
   }
   .container {
     max-width: 100%;
     padding: 1rem;
   }
   .card {
-    background-color: white;
+    background-color: #242424;
     border-radius: 0.5rem;
-    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    padding: 1.5rem;
+  }
+  .title {
+    color: #ffffff;
+    text-align: center;
+    margin-bottom: 2rem;
+    font-size: 1.5rem;
   }
 </style>
