@@ -42,7 +42,7 @@ class StandBy:
 
     def _set_winch_up_profile(self):
         self.winch_up_profile.accel1 = None
-        self.winch_up_profile.speed1 = 50
+        self.winch_up_profile.speed1 = 30
         self.winch_up_profile.decel1 = None
         self.winch_up_profile.dist1 = None
         self.winch_up_profile.accel2 = None
@@ -76,6 +76,7 @@ class StandBy:
             return Status.INPROGRESS
 
     def _winch_up(self):
+        time.sleep(0.3)
         status = self.action.execute()
         if status == Status.FAIL or status == Status.ERROR:
             print("STANDBY: Failed!")

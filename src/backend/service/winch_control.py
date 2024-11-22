@@ -26,3 +26,4 @@ class Winch:
     def run(self):
         while True:
             self.handler.handle_state()
+            time.sleep(0.1)

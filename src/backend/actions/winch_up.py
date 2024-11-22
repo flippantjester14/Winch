@@ -44,7 +44,6 @@ class WinchUp:
         return self.profile.motor_profile(self.profile)
 
     def _check_motor_complete(self):
-        print("ACTION UP: Checking for complete")
         if self.winch.motor_control.is_motor_operation_complete():
             self.winch.servo_control.lock_switch()
             print("ACTION UP: Complete")

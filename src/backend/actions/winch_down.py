@@ -53,7 +53,6 @@ class WinchDown:
         return self.profile.motor_profile(self.profile)
 
     def _check_motor_complete(self):
-        print("ACTION DOWN: Checking complete")
         if self.winch.motor_control.is_motor_operation_complete():
             print("ACTION DOWN: Completed")
             self.winch.servo_control.lock_switch()

@@ -1,5 +1,5 @@
 from service.winch_control import Winch
-from server.winch_server import init_server, run_app #WinchServer
+from server.winch_server import WinchServer
 import threading
 
 def main():
@@ -11,10 +11,8 @@ def main():
     winch_thread.start()
 
     # Initialize and run the server
-    #server = WinchServer(winch)
-    #server.run()
-    init_server(winch)
-    run_app()
+    server = WinchServer(winch)
+    server.run()
 
 # Run the main function if this script is executed directly
 if __name__ == "__main__":
