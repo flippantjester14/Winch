@@ -1,14 +1,12 @@
-from flask import Flask, request, jsonify
+from flask import Flask, Response, request, jsonify
 from flask_cors import CORS
 import threading
 import logging
+import cv2
 from service.winch_command import WinchCommand
 
 class WinchServer:
     def __init__(self, winch):
-        """
-        Initialize the server with Flask, CORS, winch instance, and command lock.
-        """
         self.app = Flask(__name__)
         CORS(self.app, resources={r"/*": {"origins": "*"}})
         self.winch = winch
@@ -16,6 +14,10 @@ class WinchServer:
         self.command_buffer = []
         logging.basicConfig(level=logging.INFO)
         self._register_routes()
+
+        # Initialize camera
+        #self.camera = cv2.VideoCapture(0)  # Replace with correct device index if necessary
+        self.camera = cv2.VideoCapture("rtsp://127.0.0.1:8554/devvideo0")
 
     def _add_to_buffer(self, *commands):
         """
@@ -102,6 +104,22 @@ class WinchServer:
                 self._flush_buffer()
                 logging.info(f"Distance set to: {distance} cm")
                 return jsonify({'status': 'Distance set successfully'}), 200
+
+        @self.app.route('/video_feed')
+        def video_feed():
+            return Response(self.generate_frames(), mimetype='multipart/x-mixed-replace; boundary=frame')
+
+    def generate_frames(self):
+       while True:
+            success, frame = self.camera.read()
+            if not success:
+               break
+            else:
+               # Convert frame to JPEG
+               _, buffer = cv2.imencode('.jpg', frame)
+               frame = buffer.tobytes()
+               yield (b'--frame\r\n'
+                      b'Content-Type: image/jpeg\r\n\r\n' + frame + b'\r\n')
 
     def run(self, host='0.0.0.0', port=5000):
         """

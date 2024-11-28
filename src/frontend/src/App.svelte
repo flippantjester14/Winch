@@ -1,6 +1,7 @@
 <script>
   import CommandButtons from './CommandButtons.svelte';
   import WinchStatus from './WinchStatus.svelte';
+  import VideoStream from './VideoStream.svelte';
 </script>
 
 <main class="container">
@@ -8,6 +9,7 @@
     <h1 class="title">RedWing Winch Controller</h1>
     <CommandButtons />
     <WinchStatus />
+    <VideoStream />
   </div>
 </main>
 
