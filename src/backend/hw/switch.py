@@ -4,7 +4,9 @@ import time
 class SwitchControl:
     def __init__(self, winch):
         self.winch = winch
-        self.io = 17
+        # self.io = 17
+        # All Nimbi system are configured to GPIO 27 as switch
+        self.io = 27
         self.mode = pigpio.INPUT
         self.pud = pigpio.PUD_DOWN
         self.press_state = 1
