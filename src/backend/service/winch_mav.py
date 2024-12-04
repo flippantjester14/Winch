@@ -39,10 +39,11 @@ class WinchMavlink:
         self.link.wait_heartbeat()
         print("Heartbeat from system (system %u component %u)" % (self.link.target_system, self.link.target_component))
         self._msg_request(mavutil.mavlink.MAVLINK_MSG_ID_RANGEFINDER, 1000000)
-        msg = self.link.recv_match()
-        if not msg:
-            time.sleep(0.1)
-        if msg.get_type() == 'RANGEFINDER:
-            self.rngfnd = msg.distance
-            print(f"Distance: {self.rngfnd}")
-        time.sleep(1)
+        while True:
+            msg = self.link.recv_match()
+            if not msg:
+                time.sleep(0.1)
+            if msg.get_type() == 'RANGEFINDER:
+                self.rngfnd = msg.distance
+                print(f"Distance: {self.rngfnd}")
+            time.sleep(1)
