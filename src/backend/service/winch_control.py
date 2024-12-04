@@ -9,7 +9,7 @@ import time
 
 class Winch:
     def __init__(self):
-        self.busy = False
+        self.version = "v1.0"
         self.motor_control = MotorControl(self)
         self.servo_control = ServoControl(self)
         self.switch_control = SwitchControl(self)
@@ -17,7 +17,8 @@ class Winch:
         self.handler = WinchStateMachine(self)
         self.wd_action = WinchDown(self)
         self.wu_action = WinchUp(self)
-        print("WINCH: Init complete")
+        self.mav = WinchMavlink(self)
+        print(f"WINCH: Version {self.version}")
     
     def is_home(self):
         """If switch is pressed, home is detected"""

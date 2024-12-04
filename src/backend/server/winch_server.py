@@ -78,8 +78,8 @@ class WinchServer:
         @self.app.route('/api/winch/status', methods=['GET'])
         def get_status():
             status = {
-                'state': str(self.winch.handler.state),
-                'is_busy': self.winch.busy,
+                'state': str(self.winch.command.current_command),
+                'rangefinder': str(self.winch.mav.rngfnd),
             }
             return jsonify(status)
 

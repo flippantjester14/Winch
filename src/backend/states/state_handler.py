@@ -21,6 +21,7 @@ class WinchStateMachine:
         STATE_ACTION_DELIVERY_WD = auto()
         STATE_ACTION_DELIVERY_WU = auto()
         STATE_ACTION_DELIVERY_DISTANCE = auto()
+        STATE_ACTION_DELIVERY_SPEED = auto()
         STATE_ACTION_PICKUP_WD = auto()
         STATE_ACTION_PICKUP_WU = auto()
         STATE_ACTION_PICKUP_DISTANCE = auto()
@@ -37,6 +38,7 @@ class WinchStateMachine:
         "_action_delivery_wd",
         "_action_delivery_wu",
         "_action_delivery_distance",
+        "_action_delivery_speed",
         "_action_pickup_wd",
         "_action_pickup_wu",
         "_action_pickup_distance",
@@ -82,6 +84,10 @@ class WinchStateMachine:
         elif process_command == self.command.Command.CMD_ACTION_DELIVERY_WINCH_DISTANCE:
             print("DELIVERY: Winch distance")
             self.state = WinchStateMachine.State.STATE_ACTION_DELIVERY_DISTANCE
+
+        elif process_command == self.command.Command.CMD_ACTION_DELIVERY_WINCH_SPEED:
+            print("DELIVERY: Winch speed")
+            self.state = WinchStateMachine.State.STATE_ACTION_DELIVERY_SPEED
 
     def _mode_pickup(self):
         process_command = self.command.read_command()
@@ -139,7 +145,14 @@ class WinchStateMachine:
         distance = self.command.read_command()
         if distance == None:
             return
-        self.delivery.winch_distance_set(distance)
+        self.delivery.delivery_distance_set(distance)
+        self.state = WinchStateMachine.State.STATE_IDLE
+
+    def _action_delivery_speed(self):
+        speed = self.command.read_command()
+        if speed == None:
+            return
+        self.delivery.delivery_speed_set(speed)
         self.state = WinchStateMachine.State.STATE_IDLE
 
     def _action_pickup_wd(self):
@@ -154,7 +167,7 @@ class WinchStateMachine:
         distance = self.command.read_command(2)
         if distance == None:
             return
-        self.pickup.winch_distance_set(distance)
+        self.pickup.pickup_distance_set(distance)
         self.state = WinchStateMachine.State.STATE_IDLE
 
     def _action_reel_out(self):
@@ -169,7 +182,7 @@ class WinchStateMachine:
         distance = self.command.read_command(2)
         if distance == None:
             return
-        self.reel.winch_distance_set(distance)
+        self.reel.reel_distance_set(distance)
         self.state = WinchStateMachine.State.STATE_IDLE
 
     def _idle(self):

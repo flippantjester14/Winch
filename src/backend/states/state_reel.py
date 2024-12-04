@@ -10,32 +10,22 @@ class Reel:
         self.winch = winch
         self.winch_down_profile = MotorConfig()
         self.winch_up_profile = MotorConfig()
-        self.reel_distance = 3200
+        self.reel_cm = 3200
         self.action = None
 
     def _set_winch_down_profile(self):
-        self.winch_down_profile.accel1 = 500
-        self.winch_down_profile.speed1 = 3000
-        self.winch_down_profile.decel1 = 500
-        self.winch_down_profile.dist1 = -self.reel_distance
-        self.winch_down_profile.accel2 = None
-        self.winch_down_profile.speed2 = 80
-        self.winch_down_profile.decel2 = None
-        self.winch_down_profile.dist2 = None
-        self.winch_down_profile.callback = self.winch.handler.reel.cb_winch_down_distance_complete
-        self.winch_down_profile.motor_profile = self.winch.motor_control.motor_SpeedAccelDeccelPositionM1_ForwardM2
+        self.winch_down_profile.speed1 = 2
+        self.winch_down_profile.dist1 = -self.reel_cm
+        self.winch_down_profile.callback = self.winch.handler.reel.cb_reel_distance_complete
+        self.winch_down_profile.motor_profile = self.winch.motor_control.motor_SpeedDistance
 
     def _set_winch_up_profile(self):
-        self.winch_up_profile.accel1 = 200
-        self.winch_up_profile.speed1 = 4000
-        self.winch_up_profile.decel1 = None
-        self.winch_up_profile.dist1 = None
-        self.winch_up_profile.accel2 = None
-        self.winch_up_profile.speed2 = 80
-        self.winch_up_profile.decel2 = None
-        self.winch_up_profile.dist2 = None
-        self.winch_up_profile.callback = self.winch.handler.delivery.cb_winch_up_home_detect
-        self.winch_up_profile.motor_profile = self.winch.motor_control.motor_SpeedAccelM1_ForwardM2
+        self.winch_up_profile.accel1 = 0.05
+        self.winch_up_profile.speed1 = 0.5
+        self.winch_up_profile.decel1 = 0.125
+        self.winch_up_profile.dist1 = self.reel_cm
+        self.winch_up_profile.callback = self.winch.handler.reel.cb_reel_distance_complete
+        self.winch_up_profile.motor_profile = self.winch.motor_control.motor_SpeedAccelDeccelPosition
 
     def reel_out_start(self):
         self._set_winch_down_profile()
@@ -55,22 +45,22 @@ class Reel:
             return Status.INPROGRESS
         return Status.COMPLETE
 
-    def winch_distance_set(self, distance):
-        self.reel_distance = distance[0] << 8 | distance
-        print(f"REEL: Distance set = {self.reel_distance}")
+    def reel_distance_set(self, distance):
+        self.reel_cm = int(distance)
+        print(f"REEL: Distance set = {self.reel_cm}")
 
-    def cb_winch_down_distance_complete(self):
+    def cb_reel_distance_complete(self):
         motor = self.winch.motor_control
         buffers = (0, 0, 0)
         while buffers[1] != 0x80:
             buffers = motor.controller.ReadBuffers(motor.address)
-        print("REEL: distance reached")
+        print("REEL: Distance reached")
         return Status.SUCCESS
 
-    def cb_winch_up_home_detect(self):
+    def cb_reel_home_detect(self):
         while not self.winch.is_home():
             pass
-        print("Home detect")
+        print("REEL: Home detect")
         return Status.SUCCESS
 
 

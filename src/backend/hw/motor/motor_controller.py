@@ -10,10 +10,6 @@ class MotorConfig:
     speed1: any = None
     decel1: any = None
     dist1: any = None
-    accel2: any = None
-    speed2: any = None
-    decel2: any = None
-    dist2: any = None
     callback: any = None
     motor_profile: any = None
 
@@ -26,6 +22,7 @@ class MotorControl:
         self.Ki = 0.5
         self.Kp = 1.0
         self.qpps = 4000
+        self.tension_speed = 100
         self._rotation_in_progress = False
         self.callback = None
         self._start()
@@ -58,9 +55,13 @@ class MotorControl:
         return Status.SUCCESS
 
     def _distance_to_pos_count(self, distance):
-        # For 1000 pos count, approx 25cm moves from M1
+        # For 1000 counts, approx 25cm moves from M1
         #distance_cm = distance * 100
         return distance * 40
+
+    def _speed_to_qpps(self, speed):
+        # 4000 qpps = 1m/s
+        return speed * 4000
 
     def _rotation_handler(self):
         self.callback()
@@ -84,6 +85,9 @@ class MotorControl:
         self.motor_stop("M1M2")
         print("MOTOR CONTROL: M1, M2 initialized!!!")
 
+    def _start_tension_motor(self):
+        self.controller.ForwardM2(self.address, self.tension_speed)
+
     def motor_stop(self, motor):
         if motor == "M1M2":
             self.controller.ForwardM1(self.address, 0)
@@ -99,47 +103,74 @@ class MotorControl:
     def is_motor_operation_complete(self):
         return not self._rotation_in_progress
 
-    def motor_SpeedAccelDeccelPositionM1_ForwardM2(self, profile):
+    def motor_SpeedAccelDeccelPosition(self, profile):
         if self._rotation_in_progress or profile.callback == None:
             return Status.FAIL
         else:
             self.callback = profile.callback
 
-        if not (profile.accel1 and profile.speed1 and profile.decel1 and profile.dist1 and profile.speed2):
+        if not (profile.accel1 and profile.speed1 and profile.decel1 and profile.dist1):
             return Status.ERROR
 
+        accel1 = self._speed_to_qpps(profile.accel1)
+        speed1 = self._speed_to_qpps(profile.speed1)
+        decel1 = self._speed_to_qpps(profile.decel1)
         pos = self._distance_to_pos_count(profile.dist1)
 
         self.controller.ResetEncoders(self.address)
-        self.controller.SpeedAccelDeccelPositionM1(self.address,profile.accel1,profile.speed1,profile.decel1,pos,0)
-        self.controller.ForwardM2(self.address, profile.speed2)
+        self.controller.SpeedAccelDeccelPositionM1(self.address, accel1, speed1, decel1, pos, 0)
+        self._start_tension_motor()
 
         return self._thread_start()
 
-    def motor_ForwardM1_ForwardM2(self, profile):
+    def motor_Forward(self, profile):
         if self._rotation_in_progress or profile.callback == None:
             return Status.FAIL
         else:
             self.callback = profile.callback
 
-        if not (profile.speed1 and profile.speed2):
+        if profile.speed1 and profile.speed1 > 127:
             return Status.ERROR
+
+        if profile.speed1 > self.tension_speed:
+            profile.speed1 = profile.speed1 - 1
 
         self.controller.ForwardM1(self.address, profile.speed1)
-        self.controller.ForwardM2(self.address, profile.speed2)
+        self._start_tension_motor()
 
         return self._thread_start()
 
-    def motor_SpeedAccelM1_ForwardM2(self, profile):
+    def motor_SpeedAccel(self, profile):
         if self._rotation_in_progress or profile.callback == None:
             return Status.FAIL
         else:
             self.callback = profile.callback
 
-        if not (profile.accel1 and profile.speed1 and profile.speed2):
+        if not (profile.accel1 and profile.speed1):
             return Status.ERROR
 
-        self.controller.SpeedAccelM1(self.address, profile.accel1, profile.speed1)
-        self.controller.ForwardM2(self.address, profile.speed2)
+        accel1 = self._speed_to_qpps(profile.accel1)
+        speed1 = self._speed_to_qpps(profile.speed1)
+
+        self.controller.SpeedAccelM1(self.address, accel1, speed1)
+        self._start_tension_motor()
 
         return self._thread_start()
+
+    def motor_SpeedDistance(self, profile):
+        if self._rotation_in_progress or profile.callback == None:
+            return Status.FAIL
+        else:
+            self.callback = profile.callback
+
+        if not (profile.speed1):
+            return Status.ERROR
+
+        speed1 = self._speed_to_qpps(profile.speed1)
+        dist = self._distance_to_pos_count(profile.dist1)
+
+        self.controller.SpeedDistanceM1(self.address, speed1, dist)
+        self._start_tension_motor()
+
+        return self._thread_start()
+

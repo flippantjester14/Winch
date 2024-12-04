@@ -22,35 +22,22 @@ class StandBy:
         self.winch = winch
         self.winch_down_profile = MotorConfig()
         self.winch_up_profile = MotorConfig()
-        self.standby_distance = 10
+        self.standby_cm = 10
         self.action = None
         self.state = StandBy.State.SB_STATE_START
         self.state_functions = {}
         WinchUtils.state_function(StandBy.State, StandBy.Functions, self.state_functions, self)
 
     def _set_winch_down_profile(self):
-        self.winch_down_profile.accel1 = 4000
-        self.winch_down_profile.speed1 = 4000
-        self.winch_down_profile.decel1 = 4000
-        self.winch_down_profile.dist1 = -self.standby_distance
-        self.winch_down_profile.accel2 = None
-        self.winch_down_profile.speed2 = 80
-        self.winch_down_profile.decel2 = None
-        self.winch_down_profile.dist2 = None
-        self.winch_down_profile.callback = self.winch.handler.standby.cb_winch_down_distance_complete
-        self.winch_down_profile.motor_profile = self.winch.motor_control.motor_SpeedAccelDeccelPositionM1_ForwardM2
+        self.winch_down_profile.speed1 = 0.5
+        self.winch_down_profile.dist1 = -self.standby_cm
+        self.winch_down_profile.callback = self.winch.handler.standby.cb_standby_distance_complete
+        self.winch_down_profile.motor_profile = self.winch.motor_control.motor_SpeedDistance
 
     def _set_winch_up_profile(self):
-        self.winch_up_profile.accel1 = None
-        self.winch_up_profile.speed1 = 30
-        self.winch_up_profile.decel1 = None
-        self.winch_up_profile.dist1 = None
-        self.winch_up_profile.accel2 = None
-        self.winch_up_profile.speed2 = 80
-        self.winch_up_profile.decel2 = None
-        self.winch_up_profile.dist2 = None
-        self.winch_up_profile.callback = self.winch.handler.standby.cb_winch_up_home_detect
-        self.winch_up_profile.motor_profile = self.winch.motor_control.motor_ForwardM1_ForwardM2
+        self.winch_up_profile.speed1 = 20
+        self.winch_up_profile.callback = self.winch.handler.standby.cb_standby_home_detect
+        self.winch_up_profile.motor_profile = self.winch.motor_control.motor_Forward
 
     def _start(self):
         self._set_winch_down_profile()
@@ -90,16 +77,16 @@ class StandBy:
         if func:
             return func()
 
-    def cb_winch_down_distance_complete(self):
+    def cb_standby_distance_complete(self):
         motor = self.winch.motor_control
         buffers = (0, 0, 0)
         while buffers[1] != 0x80:
             buffers = motor.controller.ReadBuffers(motor.address)
-        print("STANDBY: distance reached")
+        print("STANDBY: Distance reached")
         return Status.SUCCESS
 
-    def cb_winch_up_home_detect(self):
+    def cb_standby_home_detect(self):
         while not self.winch.is_home():
             pass
-        print("Home detect")
+        print("STANDBY: Home detect")
         return Status.SUCCESS

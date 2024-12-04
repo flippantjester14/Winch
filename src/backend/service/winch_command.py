@@ -13,6 +13,7 @@ class WinchCommand:
         CMD_ACTION_DELIVERY_WINCH_DOWN = auto()
         CMD_ACTION_DELIVERY_WINCH_UP = auto()
         CMD_ACTION_DELIVERY_WINCH_DISTANCE = auto()
+        CMD_ACTION_DELIVERY_WINCH_SPEED = auto()
         CMD_ACTION_PICKUP_WINCH_DOWN = auto()
         CMD_ACTION_PICKUP_WINCH_UP = auto()
         CMD_ACTION_PICKUP_WINCH_DISTANCE = auto()

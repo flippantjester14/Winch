@@ -10,32 +10,25 @@ class Delivery:
         self.winch = winch
         self.winch_down_profile = MotorConfig()
         self.winch_up_profile = MotorConfig()
-        self.delivery_distance = 200
+        self.delivery_cm = 200
+        self.delivery_speed = 1
         self.action = None
 
     def _set_winch_down_profile(self):
-        self.winch_down_profile.accel1 = 200
-        self.winch_down_profile.speed1 = 3000
-        self.winch_down_profile.decel1 = 300
-        self.winch_down_profile.dist1 = -self.delivery_distance
-        self.winch_down_profile.accel2 = None
-        self.winch_down_profile.speed2 = 80
-        self.winch_down_profile.decel2 = None
-        self.winch_down_profile.dist2 = None
-        self.winch_down_profile.callback = self.winch.handler.delivery.cb_winch_down_distance_complete
-        self.winch_down_profile.motor_profile = self.winch.motor_control.motor_SpeedAccelDeccelPositionM1_ForwardM2
+        self.winch_down_profile.accel1 = 0.05
+        self.winch_down_profile.speed1 = self.delivery_speed
+        self.winch_down_profile.decel1 = 0.075
+        self.winch_down_profile.dist1 = -self.delivery_cm
+        self.winch_down_profile.callback = self.winch.handler.delivery.cb_delivery_distance_complete
+        self.winch_down_profile.motor_profile = self.winch.motor_control.motor_SpeedAccelDeccelPosition
 
     def _set_winch_up_profile(self):
-        self.winch_up_profile.accel1 = 200
-        self.winch_up_profile.speed1 = 4000
-        self.winch_up_profile.decel1 = None
-        self.winch_up_profile.dist1 = None
-        self.winch_up_profile.accel2 = None
-        self.winch_up_profile.speed2 = 80
-        self.winch_up_profile.decel2 = None
-        self.winch_up_profile.dist2 = None
-        self.winch_up_profile.callback = self.winch.handler.delivery.cb_winch_up_home_detect
-        self.winch_up_profile.motor_profile = self.winch.motor_control.motor_SpeedAccelM1_ForwardM2
+        self.winch_up_profile.accel1 = 0.05
+        self.winch_up_profile.speed1 = self.delivery_speed
+        self.winch_up_profile.decel1 = 0.125
+        self.winch_up_profile.dist1 = self.delivery_cm
+        self.winch_up_profile.callback = self.winch.handler.delivery.cb_delivery_distance_complete
+        self.winch_up_profile.motor_profile = self.winch.motor_control.motor_SpeedAccelDeccelPosition
 
     def delivery_start_wd(self):
         self._set_winch_down_profile()
@@ -55,26 +48,29 @@ class Delivery:
             return Status.INPROGRESS
         return Status.COMPLETE
 
-    def winch_speed_set(self, speed):
+    def delivery_distance_set(self, distance):
+        self.delivery_cm = int(distance) + 100
+        print(f"DELIVERY: Distance set = {self.delivery_cm} cm")
+
+    def delivery_speed_set(self, speed):
         self.delivery_speed = speed
-        print(f"DELIVERY: Speed set = {self.delivery_speed}")
+        print(f"DELIVERY: Speed set = {self.delivery_speed} m/s")
 
-    def winch_distance_set(self, distance):
-        self.delivery_distance = int(distance)
-        print(f"DELIVERY: Distance set = {self.delivery_distance}")
-
-    def cb_winch_down_distance_complete(self):
+    def cb_delivery_distance_complete(self):
         motor = self.winch.motor_control
         buffers = (0, 0, 0)
         while buffers[1] != 0x80:
             buffers = motor.controller.ReadBuffers(motor.address)
-        print("DELIVERY: distance reached")
+            if self.action == self.winch.wu_action:
+                if self.winch.is_home():
+                    break
+        print("DELIVERY: Distance reached")
         return Status.SUCCESS
 
-    def cb_winch_up_home_detect(self):
+    def cb_delivery_home_detect(self):
         while not self.winch.is_home():
             pass
-        print("Home detect")
+        print("DELIVERY: Home detect")
         return Status.SUCCESS
 
 
