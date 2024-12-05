@@ -13,19 +13,19 @@ class PickUp:
         self.action = None
 
     def _set_winch_down_profile(self):
-        self.winch_down_profile.accel1 = 0.05
+        self.winch_down_profile.accel1 = 0.15
         self.winch_down_profile.speed1 = 0.75
-        self.winch_down_profile.decel1 = 0.075
+        self.winch_down_profile.decel1 = 0.1
         self.winch_down_profile.dist1 = -self.pickup_cm
         self.winch_down_profile.callback = self.winch.handler.pickup.cb_pickup_distance_complete
         self.winch_down_profile.motor_profile = self.winch.motor_control.motor_SpeedAccelDeccelPosition
 
     def _set_winch_up_profile(self):
-        self.winch_up_profile.accel1 = 0.05
+        self.winch_up_profile.accel1 = 0.15
         self.winch_up_profile.speed1 = 0.5
-        self.winch_up_profile.decel1 = 0.125
-        self.winch_up_profile.dist1 = self.pickup_cm
-        self.winch_up_profile.callback = self.winch.handler.delivery.cb_pickup_distance_complete
+        self.winch_up_profile.decel1 = 0.1
+        self.winch_up_profile.dist1 = self.pickup_cm + 30
+        self.winch_up_profile.callback = self.winch.handler.pickup.cb_pickup_distance_complete_or_home_detect
         self.winch_up_profile.motor_profile = self.winch.motor_control.motor_SpeedAccelDeccelPosition
 
     def pickup_start_wd(self):
@@ -39,30 +39,23 @@ class PickUp:
         self.action.start(self.winch_up_profile)
 
     def pickup_run(self):
-        status = self.action.execute()
-        if status == Status.FAIL or status == Status.ERROR:
-            print("PICKUP: Failed!")
-        elif status == Status.SUCCESS or status == Status.INPROGRESS:
-            return Status.INPROGRESS
-        return Status.COMPLETE
+        return self.action.execute()
 
     def pickup_distance_set(self, distance):
         self.pickup_cm = int(distance)
         print(f"PICKUP: Distance set = {self.pickup_cm}")
 
     def cb_pickup_distance_complete(self):
-        motor = self.winch.motor_control
-        buffers = (0, 0, 0)
-        while buffers[1] != 0x80:
-            buffers = motor.controller.ReadBuffers(motor.address)
-            if self.action == self.winch.wu_action:
-                if self.winch.is_home():
-                    break
-        print("PICKUP: Distance reached")
-        return Status.SUCCESS
+        while True:
+            if self.winch.motor_control.motor_distance_achieved() == Status.COMPLETE:
+                print("PICKUP: Distance reached")
+                return Status.SUCCESS
 
-    def cb_winch_up_home_detect(self):
-        while not self.winch.is_home():
-            pass
-        print("PICKUP: Home detect")
-        return Status.SUCCESS
+    def cb_pickup_distance_complete_or_home_detect(self):
+        while True:
+            if self.winch.motor_control.motor_distance_achieved() == Status.COMPLETE:
+                print("PICKUP: Distance reached")
+                return Status.SUCCESS
+            if self.winch.is_home():
+                print("PICKUP: Home detect")
+                return Status.SUCCESS

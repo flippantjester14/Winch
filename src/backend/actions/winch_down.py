@@ -6,40 +6,34 @@ from hw.motor.motor_controller import MotorControl
 
 class WinchDown:
     class State(Enum):
-        WD_STATE_CHECK_LOCK_SWITCH = auto()
         WD_STATE_OPEN_MOTOR_LOCK_SERVO = auto()
         WD_STATE_START_MOTOR_ROTATION = auto()
         WD_STATE_CHECK_MOTOR_COMPLETE = auto()
+        WD_STATE_CLOSE_MOTOR_LOCK_SERVO = auto()
 
     Functions = [
-        "_check_lock_switch",
         "_open_motor_lock_servo",
         "_start_motor_rotation",
         "_check_motor_complete",
+        "_close_motor_lock_servo",
     ]
 
     def __init__(self, winch):
         self.winch = winch
         self.profile = MotorConfig()
-        self.state = WinchDown.State.WD_STATE_CHECK_LOCK_SWITCH
+        self.state = WinchDown.State.WD_STATE_OPEN_MOTOR_LOCK_SERVO
         self.state_functions = {}
         WinchUtils.state_function(WinchDown.State, WinchDown.Functions, self.state_functions, self)
 
     def start(self, profile):
         self.profile = profile
-        self.state = WinchDown.State.WD_STATE_CHECK_LOCK_SWITCH
+        self.state = WinchDown.State.WD_STATE_OPEN_MOTOR_LOCK_SERVO
         print("ACTION DOWN: Starting")
 
     def execute(self):
         func = self.state_functions.get(self.state)
         if func:
             return func()
-
-    def _check_lock_switch(self):
-        if not self.winch.is_home():
-            print("WINCH DOWN: Warning: Home position not detected. Proceeding anyway.")
-        self.state = WinchDown.State.WD_STATE_OPEN_MOTOR_LOCK_SERVO
-        return Status.SUCCESS
 
     def _open_motor_lock_servo(self):
         print("ACTION DOWN: Opening lock")
@@ -49,16 +43,23 @@ class WinchDown:
 
     def _start_motor_rotation(self):
         print("ACTION DOWN: Starting motor")
-        self.state = WinchDown.State.WD_STATE_CHECK_MOTOR_COMPLETE
-        return self.profile.motor_profile(self.profile)
+        if self.profile.motor_profile(self.profile) != Status.SUCCESS:
+            self.state = WinchDown.State.WD_STATE_CLOSE_MOTOR_LOCK_SERVO
+        else:
+            self.winch.pos_calibrate(self.profile.dist1)
+            self.state = WinchDown.State.WD_STATE_CHECK_MOTOR_COMPLETE
+        return Status.SUCCESS
 
     def _check_motor_complete(self):
         if self.winch.motor_control.is_motor_operation_complete():
-            print("ACTION DOWN: Completed")
-            self.winch.servo_control.lock_switch()
-            return Status.COMPLETE
+            self.state = WinchDown.State.WD_STATE_CLOSE_MOTOR_LOCK_SERVO
+            print("ACTION DOWN: Rotation complete")
         return Status.INPROGRESS
 
+    def _close_motor_lock_servo(self):
+        self.winch.servo_control.lock_switch()
+        print("ACTION DOWN: Closing motor lock")
+        return Status.COMPLETE
 
 
 

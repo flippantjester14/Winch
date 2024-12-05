@@ -17,7 +17,7 @@ class WinchServer:
 
         # Initialize camera
         #self.camera = cv2.VideoCapture(0)  # Replace with correct device index if necessary
-        self.camera = cv2.VideoCapture("rtsp://127.0.0.1:8554/devvideo0")
+        #self.camera = cv2.VideoCapture("rtsp://127.0.0.1:8554/devvideo0")
 
     def _add_to_buffer(self, *commands):
         """
@@ -104,22 +104,16 @@ class WinchServer:
                 self._flush_buffer()
                 logging.info(f"Distance set to: {distance} cm")
                 return jsonify({'status': 'Distance set successfully'}), 200
-
         @self.app.route('/video_feed')
         def video_feed():
-            return Response(self.generate_frames(), mimetype='multipart/x-mixed-replace; boundary=frame')
+            # Proxy the ustreamer video feed
+            return Response(self.stream_ustreamer(), mimetype='multipart/x-mixed-replace; boundary=frame')
 
-    def generate_frames(self):
-       while True:
-            success, frame = self.camera.read()
-            if not success:
-               break
-            else:
-               # Convert frame to JPEG
-               _, buffer = cv2.imencode('.jpg', frame)
-               frame = buffer.tobytes()
-               yield (b'--frame\r\n'
-                      b'Content-Type: image/jpeg\r\n\r\n' + frame + b'\r\n')
+    def stream_ustreamer(self):
+        url = "http://10.42.0.1:8082/stream?dual_final_frames=1&extra_headers=1&advance_headers=1"
+        response = requests.get(url, stream=True)
+        for chunk in response.iter_content(chunk_size=1024):
+            yield chunk
 
     def run(self, host='0.0.0.0', port=5000):
         """

@@ -18,33 +18,18 @@ class MotorControl:
         self.winch = winch
         self.address = 0x80
         self.controller = Roboclaw("/dev/ttyAMA1", 38400)
-        self.Kd = 0.25
-        self.Ki = 0.5
-        self.Kp = 1.0
-        self.qpps = 4000
         self.tension_speed = 100
         self._rotation_in_progress = False
         self.callback = None
         self._start()
 
     def _set_velocity_pid(self):
-        P = 4.95
-        I = 0.57
-        D = 0
-        QPPS = 4000
-        self.controller.SetM1VelocityPID(self.address, P, I, D, QPPS)
-        self.controller.SetM2VelocityPID(self.address, P, I, D, QPPS)
+        self.controller.SetM1VelocityPID(self.address, 2.41387, 0.23802, 0, 12187)
+        self.controller.SetM2VelocityPID(self.address, 0.88766, 0.09945, 0, 28125)
 
     def _set_position_pid(self):
-        P = 7.187
-        I = 0
-        D = 0
-        MaxI = 0
-        DZ = 0
-        MinP = -10000000
-        MaxP = 10000
-        self.controller.SetM1PositionPID(self.address,P,I,D,MaxI,DZ,MinP,MaxP)
-        self.controller.SetM2PositionPID(self.address,P,I,D,MaxI,DZ,MinP,MaxP)
+        self.controller.SetM1PositionPID(self.address, 6.87748, 0, 0, 0, 0, -10000000, 100000)
+        self.controller.SetM2PositionPID(self.address, 7.18652, 0, 0, 0, 0, -10000000, 100000)
 
     def _thread_start(self):
         self._rotation_in_progress = True
@@ -103,6 +88,20 @@ class MotorControl:
     def is_motor_operation_complete(self):
         return not self._rotation_in_progress
 
+    def motor_distance_achieved(self):
+        buffers = (0, 0, 0)
+        buffers = self.controller.ReadBuffers(self.address)
+        enc1 = self.controller.ReadEncM1(self.address)
+        print("Encoder1: ")
+        if enc1[0] == 1:
+            print(enc1[1], end=' ')
+            print(enc1[2])
+            #print(format(enc1[2], '02x'))
+        if buffers[1] == 0x80:
+            return Status.COMPLETE
+
+        return Status.INPROGRESS
+
     def motor_SpeedAccelDeccelPosition(self, profile):
         if self._rotation_in_progress or profile.callback == None:
             return Status.FAIL
@@ -157,6 +156,25 @@ class MotorControl:
 
         return self._thread_start()
 
+    def motor_SpeedAccelDistance(self, profile):
+        if self._rotation_in_progress or profile.callback == None:
+            return Status.FAIL
+        else:
+            self.callback = profile.callback
+
+        if not (profile.accel1 and profile.speed1 and profile.dist1):
+            return Status.ERROR
+
+        accel1 = self._speed_to_qpps(profile.accel1)
+        speed1 = self._speed_to_qpps(profile.speed1)
+        pos = self._distance_to_pos_count(profile.dist1)
+
+        self.controller.ResetEncoders(self.address)
+        self.controller.SpeedAccelDistanceM1(self.address, accel1, speed1, pos, 0)
+        self._start_tension_motor()
+
+        return self._thread_start()
+
     def motor_SpeedDistance(self, profile):
         if self._rotation_in_progress or profile.callback == None:
             return Status.FAIL
@@ -169,7 +187,7 @@ class MotorControl:
         speed1 = self._speed_to_qpps(profile.speed1)
         dist = self._distance_to_pos_count(profile.dist1)
 
-        self.controller.SpeedDistanceM1(self.address, speed1, dist)
+        self.controller.SpeedDistanceM1(self.address, speed1, dist, 0)
         self._start_tension_motor()
 
         return self._thread_start()

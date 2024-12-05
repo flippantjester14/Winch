@@ -1,5 +1,5 @@
 <script>
-    let videoUrl = "http://10.42.0.1:5000/video_feed";
+    let videoUrl = "http://10.42.0.1:8082/stream?dual_final_frames=1&extra_headers=1&advance_headers=1";
 </script>
 
 <div class="video-container">

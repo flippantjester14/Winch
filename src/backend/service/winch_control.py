@@ -11,6 +11,7 @@ import time
 class Winch:
     def __init__(self):
         self.version = "v1.0"
+        self.winch_pos = 0
         self.motor_control = MotorControl(self)
         self.servo_control = ServoControl(self)
         self.switch_control = SwitchControl(self)
@@ -20,12 +21,19 @@ class Winch:
         self.wu_action = WinchUp(self)
         self.mav = WinchMavlink(self)
         print(f"WINCH: Version {self.version}")
-    
+
     def is_home(self):
         """If switch is pressed, home is detected"""
         return self.switch_control.sitch_pressed()
 
+    def pos_calibrate(self, pos = 0):
+        if pos:
+            self.winch_pos += pos
+        else:
+            self.winch_pos = 0
+        print(f"WINCH: position: {self.winch_pos}")
+
     def run(self):
         while True:
             self.handler.handle_state()
-            time.sleep(0.1)
+            time.sleep(0.05)

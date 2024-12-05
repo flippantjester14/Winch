@@ -202,6 +202,7 @@ class WinchStateMachine:
 
         elif process_command == self.command.Command.CMD_MODE_STANDBY:
             print("MODE: StandBy")
+            self.standby.standby_start()
             self.state = WinchStateMachine.State.STATE_MODE_STANDBY
 
         elif process_command == self.command.Command.CMD_MODE_REEL:
