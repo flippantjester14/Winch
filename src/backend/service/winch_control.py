@@ -5,6 +5,7 @@ from hw.servo import ServoControl
 from hw.switch import SwitchControl
 from states.state_handler import WinchStateMachine
 from .winch_command import WinchCommand
+from .winch_mav import WinchMavlink
 import time
 
 class Winch:

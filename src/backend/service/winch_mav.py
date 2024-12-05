@@ -1,11 +1,11 @@
 from pymavlink import mavutil
 import threading
-
+import time
 
 class WinchMavlink:
     def __init__(self, winch):
         self.winch = winch
-        self.link = mavutil.mavlink_connection("/dev/ttyAMA0", baud=115200)
+        self.link = mavutil.mavlink_connection('tcp:127.0.0.1:5760')
         self.rngfnd = 0
         mav_thread = threading.Thread(target=self._mav_receiver)
         mav_thread.start()
@@ -43,7 +43,6 @@ class WinchMavlink:
             msg = self.link.recv_match()
             if not msg:
                 time.sleep(0.1)
-            if msg.get_type() == 'RANGEFINDER:
+            elif msg.get_type() == 'RANGEFINDER':
                 self.rngfnd = msg.distance
-                print(f"Distance: {self.rngfnd}")
-            time.sleep(1)
+
