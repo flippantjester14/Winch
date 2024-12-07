@@ -63,13 +63,13 @@ class StandBy:
         return self.action.execute()
 
     def cb_standby_distance_complete(self):
-        while True:
-            if self.winch.motor_control.motor_distance_achieved() == Status.COMPLETE:
-                print("STANDBY: Distance reached")
-                return Status.SUCCESS
+        if self.winch.motor_control.motor_distance_achieved() == Status.COMPLETE:
+            print("STANDBY: Distance reached")
+            return Status.SUCCESS
+        return Status.FAIL
 
     def cb_standby_home_detect(self):
-        while not self.winch.is_home():
-            pass
-        print("STANDBY: Home detect")
-        return Status.SUCCESS
+        if self.winch.is_home():
+            print("STANDBY: Home detect")
+            return Status.SUCCESS
+        return Status.FAIL

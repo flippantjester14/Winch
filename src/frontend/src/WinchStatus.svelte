@@ -1,33 +1,36 @@
 <script>
-  import { onMount } from 'svelte';
-  import api from './api.js';
-
-  let status = { state: '', is_busy: false };
-  let isActive = false;
-
-  async function fetchStatus() {
-    try {
-      const response = await api.get('/winch/status');
-      status = response.data;
-      isActive = response.data.isActive || true;
-    } catch (error) {
-      console.error('Error fetching status', error);
-    }
-  }
-
-  onMount(() => {
-    fetchStatus();
-    const interval = setInterval(fetchStatus, 5000);
-    return () => clearInterval(interval);
-  });
+  export let status;
 </script>
 
 <div class="winch-status">
   <div class="status-header">
-    <div class="active-indicator" class:active={isActive}></div>
-    <div class="status-content">
-      <p><strong>State:</strong> {status.state}</p>
-      <p><strong>Busy:</strong> {status.is_busy ? 'Yes' : 'No'}</p>
+    <div class="active-indicator" class:active={status.isActive}></div>
+    <div class="status-title">System {status.isActive ? 'Active' : 'Inactive'}</div>
+  </div>
+  <div class="status-grid">
+    <div class="status-item">
+      <strong>State:</strong> {status.state}
+    </div>
+    <div class="status-item">
+      <strong>Rangefinder:</strong> {status.rangefinder} cm
+    </div>
+    <div class="status-item">
+      <strong>Home:</strong> {status.home}
+    </div>
+    <div class="status-item">
+      <strong>Motor Rotation:</strong> {status.motor_rotation}
+    </div>
+    <div class="status-item">
+      <strong>Winch Position:</strong> {status.winch_pos} cm
+    </div>
+    <div class="status-item">
+      <strong>Motor Lock:</strong> {status.motor_lock}
+    </div>
+    <div class="status-item">
+      <strong>Delivery Distance:</strong> {status.delivery_distance}
+    </div>
+    <div class="status-item">
+      <strong>Pickup Distance:</strong> {status.pickup_distance}
     </div>
   </div>
 </div>
@@ -44,6 +47,7 @@
     display: flex;
     align-items: center;
     gap: 1rem;
+    margin-bottom: 1rem;
   }
   .active-indicator {
     width: 12px;
@@ -54,12 +58,19 @@
   .active-indicator.active {
     background-color: #0ae60e;
   }
-  .status-content {
-    flex-grow: 1;
+  .status-title {
+    font-weight: bold;
+    color: #ff6b00;
   }
-  .status-content p {
-    margin: 0.25rem 0;
-    color: #ffffff;
+  .status-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 0.5rem;
+  }
+  .status-item {
+    padding: 0.5rem;
+    background-color: #2a2a2a;
+    border-radius: 0.25rem;
   }
   strong {
     color: #ff6b00;

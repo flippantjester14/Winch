@@ -9,12 +9,14 @@ class WinchUp:
         WU_STATE_START_MOTOR_ROTATION = auto()
         WU_STATE_CHECK_MOTOR_COMPLETE = auto()
         WU_STATE_CLOSE_MOTOR_LOCK_SERVO = auto()
+        WU_STATE_ERROR = auto()
 
     Functions = [
         "_open_motor_lock_servo",
         "_start_motor_rotation",
         "_check_motor_complete",
         "_close_motor_lock_servo",
+        "_error",
     ]
 
     def __init__(self, winch):
@@ -25,9 +27,13 @@ class WinchUp:
         WinchUtils.state_function(WinchUp.State, WinchUp.Functions, self.state_functions, self)
 
     def start(self, profile):
-        self.profile = profile
-        self.state = WinchUp.State.WU_STATE_OPEN_MOTOR_LOCK_SERVO
-        print("ACTION UP: Starting")
+        if self.winch.is_home():
+            self.state = WinchUp.State.WU_STATE_ERROR
+            print("ACTION UP: Error, home detected")
+        else:
+            self.profile = profile
+            self.state = WinchUp.State.WU_STATE_OPEN_MOTOR_LOCK_SERVO
+            print("ACTION UP: Starting")
 
     def execute(self):
         func = self.state_functions.get(self.state)
@@ -58,4 +64,7 @@ class WinchUp:
     def _close_motor_lock_servo(self):
         self.winch.servo_control.lock_switch()
         print("ACTION UP: Closing motor lock")
+        return Status.COMPLETE
+
+    def _error(self):
         return Status.COMPLETE

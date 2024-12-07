@@ -28,7 +28,7 @@ class SwitchControl:
         self.state_change = Status.TRUE
 
     def sitch_pressed(self):
-        if self.state_change:
+        if self.state_change == Status.TRUE:
             time_now = time.time()
             if (time_now - self.state_change_time) > 0.3:
                 self.press_state = self.state_level

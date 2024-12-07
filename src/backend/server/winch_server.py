@@ -2,8 +2,8 @@ from flask import Flask, Response, request, jsonify
 from flask_cors import CORS
 import threading
 import logging
-import cv2
 from service.winch_command import WinchCommand
+from service.winch_emergency import WinchEmergency
 
 class WinchServer:
     def __init__(self, winch):
@@ -12,12 +12,10 @@ class WinchServer:
         self.winch = winch
         self.command_lock = threading.Lock()
         self.command_buffer = []
-        logging.basicConfig(level=logging.INFO)
+        #logging.basicConfig(level=logging.INFO)
+        #logging.basicConfig(level=logging.WARNING)
+        logging.getLogger('werkzeug').setLevel(logging.WARNING)
         self._register_routes()
-
-        # Initialize camera
-        #self.camera = cv2.VideoCapture(0)  # Replace with correct device index if necessary
-        #self.camera = cv2.VideoCapture("rtsp://127.0.0.1:8554/devvideo0")
 
     def _add_to_buffer(self, *commands):
         """
@@ -43,6 +41,7 @@ class WinchServer:
             command = data.get('command')
 
             with self.command_lock:
+                print("Command received")
                 if command == 'CMD_ACTION_DELIVERY_WINCH_DOWN':
                     self._add_to_buffer(WinchCommand.Command.CMD_ACTION_DELIVERY_WINCH_DOWN)
                 elif command == 'CMD_ACTION_DELIVERY_WINCH_UP':
@@ -51,22 +50,24 @@ class WinchServer:
                     self._add_to_buffer(WinchCommand.Command.CMD_ACTION_PICKUP_WINCH_DOWN)
                 elif command == 'CMD_ACTION_PICKUP_WINCH_UP':
                     self._add_to_buffer(WinchCommand.Command.CMD_ACTION_PICKUP_WINCH_UP)
+                elif command == 'CMD_ACTION_REEL_WINCH_DOWN_PRESS':
+                    self._add_to_buffer(WinchCommand.Command.CMD_ACTION_REEL_WINCH_DOWN_PRESS)
+                elif command == 'CMD_ACTION_REEL_WINCH_DOWN_RELEASE':
+                    self._add_to_buffer(WinchCommand.Command.CMD_ACTION_REEL_WINCH_DOWN_RELEASE)
+                elif command == 'CMD_ACTION_REEL_WINCH_UP_PRESS':
+                    self._add_to_buffer(WinchCommand.Command.CMD_ACTION_REEL_WINCH_UP_PRESS)
+                elif command == 'CMD_ACTION_REEL_WINCH_UP_RELEASE':
+                    self._add_to_buffer(WinchCommand.Command.CMD_ACTION_REEL_WINCH_UP_RELEASE)
                 elif command == 'CMD_MODE_STANDBY':
                     self._add_to_buffer(WinchCommand.Command.CMD_MODE_STANDBY)
                 elif command == 'CMD_MODE_DELIVERY':
                     self._add_to_buffer(WinchCommand.Command.CMD_MODE_DELIVERY)
                 elif command == 'CMD_MODE_PICKUP':
                     self._add_to_buffer(WinchCommand.Command.CMD_MODE_PICKUP)
-                elif command == 'Emergency_Reelout':
-                    self._add_to_buffer(
-                        WinchCommand.Command.CMD_MODE_REEL,
-                        WinchCommand.Command.CMD_ACTION_REEL_WINCH_DOWN
-                    )
-                elif command == 'CALIBRATION':
-                    self._add_to_buffer(
-                        WinchCommand.Command.CMD_MODE_REEL,
-                        WinchCommand.Command.CMD_ACTION_REEL_WINCH_UP
-                    )
+                elif command == 'CMD_MODE_HOME':
+                    self._add_to_buffer(WinchCommand.Command.CMD_MODE_HOME)
+                elif command == 'CMD_MODE_REEL':
+                    self._add_to_buffer(WinchCommand.Command.CMD_MODE_REEL)
                 else:
                     logging.error("Invalid command received")
                     return jsonify({'error': 'Invalid command'}), 400
@@ -78,8 +79,15 @@ class WinchServer:
         @self.app.route('/api/winch/status', methods=['GET'])
         def get_status():
             status = {
-                'state': str(self.winch.handler.state),
-                'rangefinder': str(self.winch.mav.rngfnd),
+                'STATE': str(self.winch.handler.state).replace('State.STATE_', ''),
+                'RANGEFINDER (cm)': str(self.winch.mav.rngfnd),
+                'HOME': 'Detected' if self.winch.is_home() else 'Not detected',
+                'MOTOR ROTATION': 'Rotating' if not self.winch.motor_control.is_motor_operation_complete() else 'Idle',
+                'WINCH POS (cm)': str(-self.winch.winch_pos),
+                'MOTOR LOCK': 'Locked' if self.winch.servo_control.state == 1 else 'Open',
+                'DELIVERY DISTANCE (cm)': str(self.winch.handler.delivery.delivery_cm),
+                'PICKUP DISTANCE (cm)': str(self.winch.handler.pickup.pickup_cm),
+                'CURRENT (M1)': str(self.winch.current),
             }
             return jsonify(status)
 
@@ -88,8 +96,25 @@ class WinchServer:
             command = str(self.winch.command.current_command)
             return jsonify({'current_command': command})
 
-        @self.app.route('/api/winch/set_distance', methods=['POST'])
-        def set_distance():
+        @self.app.route('/api/winch/set_pic_distance', methods=['POST'])
+        def set_pic_distance():
+            data = request.get_json()
+            distance = data.get('distance')
+
+            if not isinstance(distance, (int, float)) or distance <= 0:
+                return jsonify({'error': 'Invalid distance'}), 400
+
+            with self.command_lock:
+                self._add_to_buffer(
+                    WinchCommand.Command.CMD_ACTION_PICKUP_WINCH_DISTANCE,
+                    distance
+                )
+                self._flush_buffer()
+                #logging.info(f"Distance set to: {distance} cm")
+                return jsonify({'status': 'Distance set successfully for Pickup Mode'}), 200
+
+        @self.app.route('/api/winch/set_del_distance', methods=['POST'])
+        def set_del_distance():
             data = request.get_json()
             distance = data.get('distance')
 
@@ -102,8 +127,43 @@ class WinchServer:
                     distance
                 )
                 self._flush_buffer()
-                logging.info(f"Distance set to: {distance} cm")
-                return jsonify({'status': 'Distance set successfully'}), 200
+                #logging.info(f"Distance set to: {distance} cm")
+                return jsonify({'status': 'Distance set successfully for Delivery Mode'}), 200
+
+        @self.app.route('/api/winch/set_speed', methods=['POST'])
+        def set_speed():
+            data = request.get_json()
+            speed = data.get('speed')
+
+            if not isinstance(speed, (int, float)) or speed <= 0 or speed >= 3:
+                return jsonify({'error': 'Invalid speed'}), 400
+
+            with self.command_lock:
+                self._add_to_buffer(
+                    WinchCommand.Command.CMD_ACTION_DELIVERY_WINCH_SPEED,
+                    speed
+                )
+                self._flush_buffer()
+                #logging.info(f"Speed set to: {speed} cm")
+                return jsonify({'status': 'Speed set successfully'}), 200
+
+        @self.app.route('/api/winch/emergency', methods=['POST'])
+        def emergency_command():
+            data = request.get_json()
+            command = data.get('command')
+
+            with self.command_lock:
+                if command == 'Emergency_Reelout':
+                    print("Emergency_Reelout received")
+                    self.winch.emergency.start(WinchEmergency.State.STATE_REELOUT)
+                else:
+                    #logging.error("Invalid command received")
+                    return jsonify({'error': 'Invalid command'}), 400
+
+                # Flush the buffer after adding all relevant commands
+                self._flush_buffer()
+                return jsonify({'status': 'Emergency command sent successfully'}), 200
+
         @self.app.route('/video_feed')
         def video_feed():
             # Proxy the ustreamer video feed
@@ -119,4 +179,4 @@ class WinchServer:
         """
         Run the Flask server.
         """
-        self.app.run(host=host, port=port, debug=True)
+        self.app.run(host=host, port=port, debug=False)

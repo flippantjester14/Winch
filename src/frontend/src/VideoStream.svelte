@@ -11,15 +11,21 @@
     .video-container {
         margin-top: 20px;
         padding: 10px;
-        border: 2px solid #ff8800; /* Matching the existing theme */
+        border: 2px solid #ff8800;
         border-radius: 10px;
         background-color: rgba(0, 0, 0, 0.8);
         text-align: center;
-        width: 90%;
-        max-width: 600px;
+        width: 100%;
+        height: 100%;
+    }
+    h2 {
+        color: #ff8800;
+        margin-bottom: 10px;
     }
     img {
         width: 100%;
+        height: calc(100% - 40px);
+        object-fit: cover;
         border-radius: 8px;
     }
 </style>

@@ -52,19 +52,19 @@ class Delivery:
         print(f"DELIVERY: Speed set = {self.delivery_speed} m/s")
 
     def cb_delivery_distance_complete(self):
-        while True:
-            if self.winch.motor_control.motor_distance_achieved() == Status.COMPLETE:
-                print("DELIVERY: Distance reached")
-                return Status.SUCCESS
+        if self.winch.motor_control.motor_distance_achieved() == Status.COMPLETE:
+            print("DELIVERY: Distance reached")
+            return Status.SUCCESS
+        return Status.FAIL
 
     def cb_delivery_distance_complete_or_home_detect(self):
-        while True:
-            if self.winch.motor_control.motor_distance_achieved() == Status.COMPLETE:
-                print("DELIVERY: Distance reached")
-                return Status.SUCCESS
-            if self.winch.is_home():
-                print("DELIVERY: Home detect")
-                return Status.SUCCESS
+        if self.winch.motor_control.motor_distance_achieved() == Status.COMPLETE:
+            print("DELIVERY: Distance reached")
+            return Status.SUCCESS
+        if self.winch.is_home():
+            print("DELIVERY: Home detect")
+            return Status.SUCCESS
+        return Status.FAIL
 
 
 

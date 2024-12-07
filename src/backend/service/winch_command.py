@@ -10,6 +10,7 @@ class WinchCommand:
         CMD_MODE_PICKUP = auto()
         CMD_MODE_STANDBY = auto()
         CMD_MODE_REEL = auto()
+        CMD_MODE_HOME = auto()
         CMD_ACTION_DELIVERY_WINCH_DOWN = auto()
         CMD_ACTION_DELIVERY_WINCH_UP = auto()
         CMD_ACTION_DELIVERY_WINCH_DISTANCE = auto()
@@ -17,8 +18,10 @@ class WinchCommand:
         CMD_ACTION_PICKUP_WINCH_DOWN = auto()
         CMD_ACTION_PICKUP_WINCH_UP = auto()
         CMD_ACTION_PICKUP_WINCH_DISTANCE = auto()
-        CMD_ACTION_REEL_WINCH_DOWN = auto()
-        CMD_ACTION_REEL_WINCH_UP = auto()
+        CMD_ACTION_REEL_WINCH_DOWN_PRESS = auto()
+        CMD_ACTION_REEL_WINCH_DOWN_RELEASE = auto()
+        CMD_ACTION_REEL_WINCH_UP_PRESS = auto()
+        CMD_ACTION_REEL_WINCH_UP_RELEASE = auto()
         CMD_ACTION_REEL_WINCH_DISTANCE = auto()
 
     def __init__(self, winch):
@@ -28,7 +31,7 @@ class WinchCommand:
     def is_empty(self):
         """Check if the buffer is empty."""
         return len(self.buffer) == 0
-    
+
     def read_command(self, n=1):
         if self.is_empty():
             return None
@@ -40,3 +43,6 @@ class WinchCommand:
     def command_buffer(self, command):
         self.buffer.append(command)
         return True
+
+    def clear_buffer(self):
+        self.buffer.clear()

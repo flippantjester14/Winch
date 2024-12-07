@@ -42,20 +42,20 @@ class PickUp:
         return self.action.execute()
 
     def pickup_distance_set(self, distance):
-        self.pickup_cm = int(distance)
+        self.pickup_cm = int(distance) + 0
         print(f"PICKUP: Distance set = {self.pickup_cm}")
 
     def cb_pickup_distance_complete(self):
-        while True:
-            if self.winch.motor_control.motor_distance_achieved() == Status.COMPLETE:
-                print("PICKUP: Distance reached")
-                return Status.SUCCESS
+        if self.winch.motor_control.motor_distance_achieved() == Status.COMPLETE:
+            print("PICKUP: Distance reached")
+            return Status.SUCCESS
+        return Status.FAIL
 
     def cb_pickup_distance_complete_or_home_detect(self):
-        while True:
-            if self.winch.motor_control.motor_distance_achieved() == Status.COMPLETE:
-                print("PICKUP: Distance reached")
-                return Status.SUCCESS
-            if self.winch.is_home():
-                print("PICKUP: Home detect")
-                return Status.SUCCESS
+        if self.winch.motor_control.motor_distance_achieved() == Status.COMPLETE:
+            print("PICKUP: Distance reached")
+            return Status.SUCCESS
+        if self.winch.is_home():
+            print("PICKUP: Home detect")
+            return Status.SUCCESS
+        return Status.FAIL

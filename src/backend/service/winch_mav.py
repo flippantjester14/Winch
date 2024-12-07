@@ -1,14 +1,13 @@
 from pymavlink import mavutil
 import threading
 import time
+import math
 
 class WinchMavlink:
     def __init__(self, winch):
         self.winch = winch
         self.link = mavutil.mavlink_connection('tcp:127.0.0.1:5760')
         self.rngfnd = 0
-        mav_thread = threading.Thread(target=self._mav_receiver)
-        mav_thread.start()
 
     def _msg_request(self, id, refresh_rate):
         # Define command_long_encode message to send MAV_CMD_SET_MESSAGE_INTERVAL command
@@ -34,7 +33,7 @@ class WinchMavlink:
         else:
             print(f"{id}: Command request failed")
 
-    def _mav_receiver(self):
+    def run(self):
         # Wait for the first heartbeat to set the system and component ID of remote system for the link
         self.link.wait_heartbeat()
         print("Heartbeat from system (system %u component %u)" % (self.link.target_system, self.link.target_component))
@@ -44,5 +43,5 @@ class WinchMavlink:
             if not msg:
                 time.sleep(0.1)
             elif msg.get_type() == 'RANGEFINDER':
-                self.rngfnd = msg.distance
+                self.rngfnd = math.floor(msg.distance * 100)
 
