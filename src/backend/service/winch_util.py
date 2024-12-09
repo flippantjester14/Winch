@@ -2,9 +2,11 @@
 from enum import Enum, auto
 
 class Status(Enum):
+    TRUE = auto()
     SUCCESS = auto()
     INPROGRESS = auto()
     COMPLETE = auto()
+    FALSE = auto()
     FAIL = auto()
     ERROR = auto()
 
