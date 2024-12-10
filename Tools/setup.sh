@@ -65,7 +65,7 @@ pip install --upgrade pip
 
 # Install Python packages (One-time setup)
 echo "Installing required Python packages..."
-pip install numpy rpi-lgpio RPi.GPIO pyserial flask flask-cors pigpio
+pip install numpy rpi-lgpio RPi.GPIO pyserial flask flask-cors pigpio pymavlink
 
 # Install npm dependencies (One-time setup)
 echo "Installing npm dependencies..."
