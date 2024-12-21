@@ -169,6 +169,14 @@ class WinchServer:
             # Proxy the ustreamer video feed
             return Response(self.stream_ustreamer(), mimetype='multipart/x-mixed-replace; boundary=frame')
 
+        @self.app.route('/api/winch/stop', methods=['POST'])
+        def emergency_stop():
+            with self.command_lock:
+                print("Emergency Stop command received")
+                self._add_to_buffer(WinchCommand.Command.CMD_EMERGENCY_STOP)
+                self._flush_buffer()
+        return jsonify({'status': 'Emergency stop initiated'}), 200
+        
     def stream_ustreamer(self):
         url = "http://10.42.0.1:8082/stream?dual_final_frames=1&extra_headers=1&advance_headers=1"
         response = requests.get(url, stream=True)

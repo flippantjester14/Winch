@@ -213,6 +213,19 @@ class WinchStateMachine:
             print("MODE: Home")
             self.home.home_start()
             self.state = WinchStateMachine.State.STATE_MODE_HOME
+         # Add stop command handling
+        
+        elif process_command == WinchCommand.Command.CMD_EMERGENCY_STOP:
+            print("EMERGENCY STOP: Stopping all operations")
+            # Stop motors
+            self.winch.motor_control.motor_stop("M1M2")
+            # Lock servo
+            self.winch.servo_control.lock_switch()
+            # Reset state machine
+            self.state = WinchStateMachine.State.STATE_IDLE
+            # Clear command buffer
+            self.command.clear_buffer()
+        
 
         else:
             print(f"Command error: {process_command}")

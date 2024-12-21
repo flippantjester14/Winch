@@ -23,6 +23,7 @@ class WinchCommand:
         CMD_ACTION_REEL_WINCH_UP_PRESS = auto()
         CMD_ACTION_REEL_WINCH_UP_RELEASE = auto()
         CMD_ACTION_REEL_WINCH_DISTANCE = auto()
+        CMD_EMERGENCY_STOP = auto()
 
     def __init__(self, winch):
         self.winch = winch
