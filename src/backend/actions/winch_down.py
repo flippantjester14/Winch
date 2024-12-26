@@ -6,12 +6,14 @@ from hw.motor.motor_controller import MotorControl
 
 class WinchDown:
     class State(Enum):
+        WD_STATE_CHECK_MOTOR_START = auto()
         WD_STATE_OPEN_MOTOR_LOCK_SERVO = auto()
         WD_STATE_START_MOTOR_ROTATION = auto()
         WD_STATE_CHECK_MOTOR_COMPLETE = auto()
         WD_STATE_CLOSE_MOTOR_LOCK_SERVO = auto()
 
     Functions = [
+        "_check_motor_start",
         "_open_motor_lock_servo",
         "_start_motor_rotation",
         "_check_motor_complete",
@@ -34,6 +36,13 @@ class WinchDown:
         func = self.state_functions.get(self.state)
         if func:
             return func()
+            
+    def _check_motor_start(self):
+         if self.winch.motor_control.motor_started_successfully():
+              self.state = WinchDown.State.WD_STATE_CHECK_MOTOR_START
+              print("Motor Start: Motors Started successfully")
+         return Status.COMPLETE
+        
 
     def _open_motor_lock_servo(self):
         print("ACTION DOWN: Opening lock")
