@@ -23,13 +23,13 @@ class WinchDown:
     def __init__(self, winch):
         self.winch = winch
         self.profile = MotorConfig()
-        self.state = WinchDown.State.WD_STATE_OPEN_MOTOR_LOCK_SERVO
+        self.state = WinchDown.State.WD_STATE_CHECK_MOTOR_START
         self.state_functions = {}
         WinchUtils.state_function(WinchDown.State, WinchDown.Functions, self.state_functions, self)
 
     def start(self, profile):
         self.profile = profile
-        self.state = WinchDown.State.WD_STATE_OPEN_MOTOR_LOCK_SERVO
+        self.state = WinchDown.State.WD_STATE_CHECK_MOTOR_START
         print("ACTION DOWN: Starting")
 
     def execute(self):
@@ -38,10 +38,11 @@ class WinchDown:
             return func()
             
     def _check_motor_start(self):
-         if self.winch.motor_control.motor_started_successfully():
-              self.state = WinchDown.State.WD_STATE_CHECK_MOTOR_START
-              print("Motor Start: Motors Started successfully")
-         return Status.COMPLETE
+        if self.winch.motor_control.motor_started_successfully():
+            self.state = WinchDown.State.WD_STATE_OPEN_MOTOR_LOCK_SERVO
+            print("Motor Start: Motors Started successfully")
+            return Status.SUCCESS
+        return Status.COMPLETE
         
 
     def _open_motor_lock_servo(self):
