@@ -6,12 +6,14 @@ from hw.motor.motor_controller import MotorControl
 
 class WinchDown:
     class State(Enum):
+        WD_STATE_CHECK_MOTOR_START = auto()
         WD_STATE_OPEN_MOTOR_LOCK_SERVO = auto()
         WD_STATE_START_MOTOR_ROTATION = auto()
         WD_STATE_CHECK_MOTOR_COMPLETE = auto()
         WD_STATE_CLOSE_MOTOR_LOCK_SERVO = auto()
 
     Functions = [
+        "_check_motor_start",
         "_open_motor_lock_servo",
         "_start_motor_rotation",
         "_check_motor_complete",
@@ -21,19 +23,27 @@ class WinchDown:
     def __init__(self, winch):
         self.winch = winch
         self.profile = MotorConfig()
-        self.state = WinchDown.State.WD_STATE_OPEN_MOTOR_LOCK_SERVO
+        self.state = WinchDown.State.WD_STATE_CHECK_MOTOR_START
         self.state_functions = {}
         WinchUtils.state_function(WinchDown.State, WinchDown.Functions, self.state_functions, self)
 
     def start(self, profile):
         self.profile = profile
-        self.state = WinchDown.State.WD_STATE_OPEN_MOTOR_LOCK_SERVO
+        self.state = WinchDown.State.WD_STATE_CHECK_MOTOR_START
         print("ACTION DOWN: Starting")
 
     def execute(self):
         func = self.state_functions.get(self.state)
         if func:
             return func()
+            
+    def _check_motor_start(self):
+        if self.winch.motor_control.motor_started_successfully():
+            self.state = WinchDown.State.WD_STATE_OPEN_MOTOR_LOCK_SERVO
+            print("ACTION DOWN: Motors Started successfully")
+            return Status.SUCCESS
+        return Status.COMPLETE
+        
 
     def _open_motor_lock_servo(self):
         print("ACTION DOWN: Opening lock")

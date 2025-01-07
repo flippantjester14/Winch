@@ -20,6 +20,7 @@ class MotorControl:
         self.controller = Roboclaw("/dev/ttyAMA1", 38400)
         self.tension_speed = 100
         self._rotation_in_progress = False
+        self._motor_intialized = False
         self.rotation_thread = None
         self._start()
 
@@ -59,13 +60,18 @@ class MotorControl:
     def _start(self):
         self.controller.Open()
         version = self.controller.ReadVersion(self.address)
+        self._motor_intialized = False
         if version[0] == False:
             print("MOTOR CONTROL: GETVERSION Failed")
         else:
             if version[1] == "USB Roboclaw 2x15a v4.2.8\n":
+                self._motor_intialized = True
                 print(repr(version[1]))
             else:
                 print(f"MOTOR CONTROL: Version mismatch. Expected: 'USB Roboclaw 2x15a v4.2.8\\n', Got: {repr(version[1])}")
+
+        if self._motor_intialized == False:
+            return
 
         self._set_velocity_pid()
         self._set_position_pid()
@@ -201,3 +207,6 @@ class MotorControl:
 
         return self._thread_start(profile.callback)
 
+    def motor_started_successfully(self):
+        self._start()
+        return self._motor_intialized
