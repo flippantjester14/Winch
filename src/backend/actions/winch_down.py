@@ -40,7 +40,7 @@ class WinchDown:
     def _check_motor_start(self):
         if self.winch.motor_control.motor_started_successfully():
             self.state = WinchDown.State.WD_STATE_OPEN_MOTOR_LOCK_SERVO
-            print("Motor Start: Motors Started successfully")
+            print("ACTION DOWN: Motors Started successfully")
             return Status.SUCCESS
         return Status.COMPLETE
         

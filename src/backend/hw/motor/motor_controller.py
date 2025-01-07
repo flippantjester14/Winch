@@ -60,16 +60,18 @@ class MotorControl:
     def _start(self):
         self.controller.Open()
         version = self.controller.ReadVersion(self.address)
+        self._motor_intialized = False
         if version[0] == False:
             print("MOTOR CONTROL: GETVERSION Failed")
-             self._motor_intialized = False
         else:
             if version[1] == "USB Roboclaw 2x15a v4.2.8\n":
                 self._motor_intialized = True
                 print(repr(version[1]))
             else:
                 print(f"MOTOR CONTROL: Version mismatch. Expected: 'USB Roboclaw 2x15a v4.2.8\\n', Got: {repr(version[1])}")
-                 self._motor_intialized = False
+
+        if self._motor_intialized == False:
+            return
 
         self._set_velocity_pid()
         self._set_position_pid()
