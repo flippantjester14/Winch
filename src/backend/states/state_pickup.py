@@ -24,7 +24,7 @@ class PickUp:
         self.winch_up_profile.accel1 = 0.15
         self.winch_up_profile.speed1 = 0.5
         self.winch_up_profile.decel1 = 0.1
-        self.winch_up_profile.dist1 = self.pickup_cm + 30
+        self.winch_up_profile.dist1 = -self.winch.winch_pos + 10
         self.winch_up_profile.callback = self.winch.handler.pickup.cb_pickup_distance_complete_or_home_detect
         self.winch_up_profile.motor_profile = self.winch.motor_control.motor_SpeedAccelDeccelPosition
 
