@@ -156,19 +156,20 @@ class WinchServer:
                 if command == 'Emergency_Reelout':
                     print("Emergency_Reelout received")
                     self.winch.emergency.start(WinchEmergency.State.STATE_REELOUT)
+                elif command == 'Stop_All':
+                    print("Stop_All received")
+                    self.winch.emergency.start(WinchEmergency.State.STATE_STOP_ALL)
                 else:
                     #logging.error("Invalid command received")
                     return jsonify({'error': 'Invalid command'}), 400
 
-                # Flush the buffer after adding all relevant commands
-                self._flush_buffer()
                 return jsonify({'status': 'Emergency command sent successfully'}), 200
 
         @self.app.route('/video_feed')
         def video_feed():
             # Proxy the ustreamer video feed
             return Response(self.stream_ustreamer(), mimetype='multipart/x-mixed-replace; boundary=frame')
-
+        
     def stream_ustreamer(self):
         url = "http://10.42.0.1:8082/stream?dual_final_frames=1&extra_headers=1&advance_headers=1"
         response = requests.get(url, stream=True)

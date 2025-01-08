@@ -54,7 +54,7 @@ class MotorControl:
                 break
             else:
                 time.sleep(0.01)
-        self.motor_stop("M1M2")
+        self.motor_stop()
         self._rotation_in_progress = False
 
     def _start(self):
@@ -76,22 +76,18 @@ class MotorControl:
         self._set_velocity_pid()
         self._set_position_pid()
 
-        self.motor_stop("M1M2")
+        self.motor_stop()
         print("MOTOR CONTROL: M1, M2 initialized!!!")
 
     def _start_tension_motor(self):
         self.controller.ForwardM2(self.address, self.tension_speed)
 
-    def motor_stop(self, motor):
-        if motor == "M1M2":
-            self.controller.ForwardM1(self.address, 0)
-            self.controller.ForwardM2(self.address, 0)
-        elif motor == "M1":
-            self.controller.ForwardM1(self.address, 0)
-        elif motor == "M2":
-            self.controller.ForwardM2(self.address, 0)
-        else:
-            return Status.FAIL
+    def motor_stop(self):
+        stop1 = False
+        stop2 = False
+        while(not (stop1 and stop2)):
+            stop1 = self.controller.ForwardM1(self.address, 0)
+            stop2 = self.controller.ForwardM2(self.address, 0)
         return Status.SUCCESS
 
     def is_motor_operation_complete(self):

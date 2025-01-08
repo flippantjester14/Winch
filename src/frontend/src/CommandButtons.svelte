@@ -180,6 +180,20 @@
     }
   }
 
+  async function stopAll() {
+    isLoading = true;
+    try {
+      const response = await api.post('/winch/emergency', { command: 'Stop_All' });
+      console.log('STOP ALL:', response.data);
+      alert(response.data.status);
+    } catch (error) {
+      console.error('Error executing stop all:', error);
+      alert('Failed to execute stop all');
+    } finally {
+      isLoading = false;
+    }
+  }
+
   function setDistanceValue(newValue) {
     distance = newValue;
   }
@@ -331,7 +345,7 @@
 
   <div class="stop-all">
     <button 
-      on:click={() => sendCommand('STOP_ALL')} 
+      on:click={stopAll}
       disabled={isLoading} 
       class="stop-btn"
     >
