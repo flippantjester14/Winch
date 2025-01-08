@@ -26,7 +26,7 @@ class Delivery:
         self.winch_up_profile.accel1 = 0.2
         self.winch_up_profile.speed1 = self.delivery_speed
         self.winch_up_profile.decel1 = 0.15
-        self.winch_up_profile.dist1 = self.delivery_cm
+        self.winch_up_profile.dist1 = -self.winch.winch_pos
         self.winch_up_profile.callback = self.winch.handler.delivery.cb_delivery_distance_complete_or_home_detect
         self.winch_up_profile.motor_profile = self.winch.motor_control.motor_SpeedAccelDeccelPosition
 
