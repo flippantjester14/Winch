@@ -88,6 +88,7 @@ class WinchServer:
                 'DELIVERY DISTANCE (cm)': str(self.winch.handler.delivery.delivery_cm),
                 'PICKUP DISTANCE (cm)': str(self.winch.handler.pickup.pickup_cm),
                 'CURRENT (M1)': str(self.winch.current),
+                'VERSION': str(self.winch.version),
             }
             return jsonify(status)
 

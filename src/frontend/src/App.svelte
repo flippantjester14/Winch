@@ -14,7 +14,8 @@
     motor_lock: '',
     delivery_distance: '',
     pickup_distance: '',
-    isActive: false
+    isActive: false,
+    version: ''
   };
   let intervalId;
 
@@ -30,7 +31,8 @@
         motor_lock: response.data['MOTOR LOCK'],
         delivery_distance: response.data['DELIVERY DISTANCE (cm)'],
         pickup_distance: response.data['PICKUP DISTANCE (cm)'],
-        isActive: response.data.isActive || true
+        isActive: response.data.isActive || true,
+        version: response.data.VERSION
       };
     } catch (error) {
       console.error('Error fetching status', error);
