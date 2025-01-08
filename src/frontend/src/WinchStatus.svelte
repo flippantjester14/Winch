@@ -12,6 +12,9 @@
       <strong>State:</strong> {status.state}
     </div>
     <div class="status-item">
+      <strong>System Version:</strong> {status.version}
+    </div>
+    <div class="status-item">
       <strong>Rangefinder:</strong> {status.rangefinder} cm
     </div>
     <div class="status-item">
