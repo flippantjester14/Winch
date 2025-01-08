@@ -183,7 +183,7 @@
   async function stopAll() {
     isLoading = true;
     try {
-      const response = await api.post('/winch/stop', { command: 'STOP_ALL' });
+      const response = await api.post('/winch/emergency', { command: 'Stop_All' });
       console.log('STOP ALL:', response.data);
       alert(response.data.status);
     } catch (error) {
@@ -345,7 +345,7 @@
 
   <div class="stop-all">
     <button 
-      on:click={stopAll}} 
+      on:click={stopAll}
       disabled={isLoading} 
       class="stop-btn"
     >

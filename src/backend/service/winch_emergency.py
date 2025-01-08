@@ -10,10 +10,12 @@ class WinchEmergency():
     class State(Enum):
         STATE_IDLE = auto()
         STATE_REELOUT = auto()
+        STATE_STOP_ALL = auto()
 
     Functions = [
         "_idle",
         "_reelout",
+        "_stop_all",
     ]
 
     def __init__(self, winch):
@@ -29,15 +31,17 @@ class WinchEmergency():
         self.winch.emergency_event.set()
         if not self.winch.motor_control.is_motor_operation_complete():
             self.winch.motor_control.rotation_thread.join()
-        self.winch.motor_control.motor_stop("M1M2")
+        self.winch.motor_control.motor_stop()
         self.winch.servo_control.lock_switch()
-        self.winch.handler.state = WinchStateMachine.State.STATE_MODE_EMERGENCY
         self.state = command
         if command == WinchEmergency.State.STATE_REELOUT:
+            self.winch.handler.state = WinchStateMachine.State.STATE_MODE_EMERGENCY
             self._set_reelout_profile()
             self.action = self.winch.wd_action
             self.action.start(self.reelout_profile)
             self.motor_operate = True
+        else:
+            self.winch.emergency_event.clear()
 
     def _set_reelout_profile(self):
         self.reelout_profile.accel1 = 1
@@ -58,6 +62,11 @@ class WinchEmergency():
             self.state = WinchEmergency.State.STATE_IDLE
             self.motor_operate = False
             print("Emergency reelout complete")
+
+    def _stop_all(self):
+        self.winch.motor_control.motor_stop()
+        self.winch.servo_control.lock_switch()
+        self.state = WinchEmergency.State.STATE_IDLE
 
     def run(self):
         while True:

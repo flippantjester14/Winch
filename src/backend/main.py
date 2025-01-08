@@ -22,8 +22,6 @@ def thread_init():
     emergency_thread = threading.Thread(target=winch.emergency.run, daemon = True)
     mav_thread = threading.Thread(target=winch.mav.run, daemon = True)
 
-    winch.stop_event = threading.Event()
-
     # Start threads
     winch_thread.start()
     emergency_thread.start()
