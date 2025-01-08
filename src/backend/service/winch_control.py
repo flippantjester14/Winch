@@ -11,7 +11,7 @@ import time
 
 class Winch:
     def __init__(self):
-        self.version = "v1.2"
+        self.version = "v1.3"
         self.winch_pos = 0
         self.current = 0
         self.thread_length = 15
