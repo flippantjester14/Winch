@@ -45,9 +45,9 @@ class WinchEmergency():
 
     def _set_reelout_profile(self):
         self.reelout_profile.accel1 = 1
-        self.reelout_profile.speed1 = 2
+        self.reelout_profile.speed1 = 1.5
         self.reelout_profile.decel1 = 1
-        self.reelout_profile.dist1 = -300
+        self.reelout_profile.dist1 = -(self.winch.thread_length + self.winch.winch_pos + 2) * 100
         self.reelout_profile.callback = self.winch.emergency.cb_reelout_complete
         self.reelout_profile.motor_profile = self.winch.motor_control.motor_SpeedAccelDeccelPosition
 

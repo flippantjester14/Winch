@@ -11,10 +11,10 @@ import time
 
 class Winch:
     def __init__(self):
-        self.version = "v1.3"
+        self.version = "v1.4"
         self.winch_pos = 0
         self.current = 0
-        self.thread_length = 15
+        self.thread_length = 55
         self.motor_control = MotorControl(self)
         self.servo_control = ServoControl(self)
         self.switch_control = SwitchControl(self)
