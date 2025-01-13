@@ -1,7 +1,8 @@
-<script>
+<script lang="ts">
   import { onMount } from 'svelte';
   import { slide } from 'svelte/transition';
   import api from './api.js';
+  import ConfirmDialog from './ConfirmDialog.svelte';
 
   export let status;
 
@@ -13,10 +14,7 @@
   let pickup = false;
   let reelout = false;
   let reel = false;
-  let up_press = false;
-  let up_release = false;
-  let down_press = false;
-  let down_release = false;
+  let isDialogOpen = false;
 
   $: {
     if (status.state === 'MODE_DELIVERY') {
@@ -25,58 +23,16 @@
     } else if (status.state === 'MODE_PICKUP') {
       pickup = true;
       delivery = false;
-    } 
-    else if (status.state === 'MODE_REEL') {
+    } else if (status.state === 'MODE_REEL') {
       pickup = false;
       delivery = false;
       reel = true;
-    }
-    else if (status.state === 'ACTION_REEL_WINCH_DOWN_PRESS') {
-      pickup = false;
-      delivery = false;
-      reel = true;
-      up_press = false;
-      up_release = false;
-      down_press = true;
-      down_release = false;
-    } 
-    else if (status.state === 'ACTION_REEL_WINCH_UP_PRESS') {
-      pickup = false;
-      delivery = false;
-      reel = true;
-      up_press = true;
-      up_release = false;
-      down_press = false;
-      down_release = false;
-    }
-    else if (status.state === 'ACTION_REEL_WINCH_DOWN_RELEASE') {
-      pickup = false;
-      delivery = false;
-      reel = true;
-      up_press = false;
-      up_release = false;
-      down_press = false;
-      down_release = true;
-    }
-    else if (status.state === 'ACTION_REEL_WINCH_UP_RELEASE') {
-      pickup = false;
-      delivery = false;
-      reel = true;
-      up_press = false;
-      up_release = true;
-      down_press = false;
-      down_release = false;
-    }else {
+    } else {
       delivery = false;
       pickup = false;
-      up_press = false;
-      up_release = false;
-      down_press = false;
-      down_release = false;
-      reel =false;
+      reel = false;
     }
   }
-
 
   function handleWinchUpDown(direction, action) {
     if (delivery) {
@@ -87,7 +43,6 @@
       sendCommand(`CMD_ACTION_REEL_WINCH_${direction.toUpperCase()}_${action}`);
     }
   }
-
 
   async function sendCommand(command) {
     isLoading = true;
@@ -166,7 +121,12 @@
     }
   }
 
-  async function emergencyReelout() {
+  function openEmergencyReeloutDialog() {
+    isDialogOpen = true;
+  }
+
+  async function confirmEmergencyReelout() {
+    isDialogOpen = false;
     isLoading = true;
     try {
       const response = await api.post('/winch/emergency', { command: 'Emergency_Reelout' });
@@ -180,18 +140,8 @@
     }
   }
 
-  async function stopAll() {
-    isLoading = true;
-    try {
-      const response = await api.post('/winch/emergency', { command: 'Stop_All' });
-      console.log('STOP ALL:', response.data);
-      alert(response.data.status);
-    } catch (error) {
-      console.error('Error executing stop all:', error);
-      alert('Failed to execute stop all');
-    } finally {
-      isLoading = false;
-    }
+  function cancelEmergencyReelout() {
+    isDialogOpen = false;
   }
 
   function setDistanceValue(newValue) {
@@ -321,19 +271,19 @@
         Calibrate
       </button>
       <button 
-      on:click={() => sendCommand('CMD_MODE_REEL')} 
-      disabled={isLoading} 
-      class="control-btn"
-    >
-      Reel
-    </button>
-    <button 
-    on:click={() => sendCommand('CMD_MODE_HOME')} 
-    disabled={isLoading} 
-    class="control-btn"
-  >
-    Home
-  </button>
+        on:click={() => sendCommand('CMD_MODE_REEL')} 
+        disabled={isLoading} 
+        class="control-btn"
+      >
+        Reel
+      </button>
+      <button 
+        on:click={() => sendCommand('CMD_MODE_HOME')} 
+        disabled={isLoading} 
+        class="control-btn"
+      >
+        Home
+      </button>
     </div>
     <button 
       on:click={() => maintainanceOpen = !maintainanceOpen} 
@@ -345,7 +295,7 @@
 
   <div class="stop-all">
     <button 
-      on:click={stopAll}
+      on:click={() => sendCommand('STOP_ALL')} 
       disabled={isLoading} 
       class="stop-btn"
     >
@@ -359,10 +309,17 @@
       <button class="control-btn">M1 OFF</button>
       <button class="control-btn">M2 OFF</button>
       <button class="control-btn">LOCK</button>
-      <button class="emergency-btn" on:click={emergencyReelout}>EMERGENCY REELOUT</button>
+      <button class="emergency-btn" on:click={openEmergencyReeloutDialog}>EMERGENCY REELOUT</button>
     </div>
   {/if}
 </div>
+
+<ConfirmDialog
+  isOpen={isDialogOpen}
+  onConfirm={confirmEmergencyReelout}
+  onCancel={cancelEmergencyReelout}
+  message="Are you sure you want to execute emergency reelout?"
+/>
 
 <style>
   .winch-controls {
@@ -416,8 +373,7 @@
   .orange-btn {
     background-color: #ff6b00;
     color: white;
-  }
-  .orange-btn:hover {
+  }.orange-btn:hover {
     background-color: #ff8c00;
   }
   .arrow-btn {
@@ -464,3 +420,4 @@
     cursor: not-allowed;
   }
 </style>
+
