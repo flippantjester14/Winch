@@ -18,6 +18,13 @@
     version: ''
   };
   let intervalId;
+  let videoStreamUrl;
+
+  function getVideoStreamUrl() {
+    const currentHost = window.location.hostname;
+    return `http://${currentHost}:8082/stream?dual_final_frames=1&extra_headers=1&advance_headers=1`;
+  }
+
   
   async function fetchStatus() {
     try {
@@ -52,6 +59,7 @@
   
   onMount(() => {
     startPolling();
+    videoStreamUrl = getVideoStreamUrl();
   });
   
   onDestroy(() => {
@@ -70,7 +78,7 @@
         <WinchStatus {status} />
       </div>
       <div class="video-column">
-        <VideoFeed />
+        <VideoFeed videoUrl={videoStreamUrl} />
       </div>
     </div>
   </main>
