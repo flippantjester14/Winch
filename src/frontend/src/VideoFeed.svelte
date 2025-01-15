@@ -1,7 +1,8 @@
 <script>
     import { onMount } from 'svelte';
   
-    let videoUrl = "http://10.42.0.1:8082/stream?dual_final_frames=1&extra_headers=1&advance_headers=1";
+    export let videoUrl;
+    // let videoUrl = "http://10.42.0.1:8082/stream?dual_final_frames=1&extra_headers=1&advance_headers=1";
     let zoomLevel = 1;
     let isDragging = false;
     let startX, startY, translateX = 0, translateY = 0;
