@@ -14,7 +14,7 @@ class Winch:
         self.version = "v2.0"
         self.winch_pos = 0
         self.current = 0
-        self.thread_length = 55
+        self.thread_length = 5500
         self.motor_control = MotorControl(self)
         self.servo_control = ServoControl(self)
         self.switch_control = SwitchControl(self)
