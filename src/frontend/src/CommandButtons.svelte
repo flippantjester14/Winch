@@ -269,20 +269,20 @@
       >
         Delivery
       </button>
-      <button 
+      <!-- <button 
         on:click={() => sendCommand('ACTIVATE')} 
         disabled={isLoading} 
         class="control-btn"
       >
         Activate
-      </button>
-      <button 
+      </button> -->
+      <!-- <button 
         on:click={() => sendCommand('CALIBRATION')} 
         disabled={isLoading} 
         class="control-btn"
       >
         Calibrate
-      </button>
+      </button> -->
       <button 
         on:click={() => sendCommand('CMD_MODE_REEL')} 
         disabled={isLoading} 
