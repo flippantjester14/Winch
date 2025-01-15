@@ -60,7 +60,6 @@ class WinchUp:
         if self.profile.motor_profile(self.profile) != Status.SUCCESS:
             self.state = WinchUp.State.WU_STATE_CLOSE_MOTOR_LOCK_SERVO
         else:
-            self.winch.pos_calibrate(self.profile.dist1)
             self.state = WinchUp.State.WU_STATE_CHECK_MOTOR_COMPLETE
         return Status.SUCCESS
 

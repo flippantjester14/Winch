@@ -189,13 +189,14 @@ class WinchStateMachine:
         process_command = self.command.read_command(1)
 
         if process_command == None:
+            self.winch.winch_pos = self.winch.motor_control.get_encoder_distance()
             return
-        
+
         ''' Handle main states in this statemachine '''
         if process_command == WinchCommand.Command.CMD_MODE_DELIVERY:
             print("MODE: Delivery")
             self.state = WinchStateMachine.State.STATE_MODE_DELIVERY
-        
+
         elif process_command == self.command.Command.CMD_MODE_PICKUP:
             print("MODE: Pickup")
             self.state = WinchStateMachine.State.STATE_MODE_PICKUP

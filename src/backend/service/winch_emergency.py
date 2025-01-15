@@ -31,6 +31,7 @@ class WinchEmergency():
         self.winch.emergency_event.set()
         if not self.winch.motor_control.is_motor_operation_complete():
             self.winch.motor_control.rotation_thread.join()
+            self.winch.winch_pos = self.winch.motor_control.get_encoder_distance()
         self.winch.motor_control.motor_stop()
         self.winch.servo_control.lock_switch()
         self.state = command
