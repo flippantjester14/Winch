@@ -42,7 +42,7 @@ Description=uStreamer Service
 After=network.target
 
 [Service]
-ExecStart=/home/pi/ustreamer/ustreamer --device=/dev/video0 --resolution 1280x720 --desired-fps=15 --host=0.0.0.0 --port=8082
+ExecStart=/home/pi/Winch/Tools/ustreamer/ustreamer --device=/dev/video0 --host=0.0.0.0 --port=8082
 Restart=always
 User=pi
 Group=pi
