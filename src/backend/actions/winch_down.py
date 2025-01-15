@@ -56,7 +56,6 @@ class WinchDown:
         if self.profile.motor_profile(self.profile) != Status.SUCCESS:
             self.state = WinchDown.State.WD_STATE_CLOSE_MOTOR_LOCK_SERVO
         else:
-            self.winch.pos_calibrate(self.profile.dist1)
             self.state = WinchDown.State.WD_STATE_CHECK_MOTOR_COMPLETE
         return Status.SUCCESS
 

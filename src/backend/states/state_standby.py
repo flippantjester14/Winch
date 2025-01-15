@@ -27,10 +27,12 @@ class StandBy:
         WinchUtils.state_function(StandBy.State, StandBy.Functions, self.state_functions, self)
 
     def _set_winch_down_profile(self):
-        self.winch_down_profile.speed1 = -0.15
-        self.winch_down_profile.dist1 = self.standby_cm
+        self.winch_down_profile.accel1 = 0.25
+        self.winch_down_profile.speed1 = 0.5
+        self.winch_down_profile.decel1 = 0.25
+        self.winch_down_profile.dist1 = -self.standby_cm
         self.winch_down_profile.callback = self.winch.handler.standby.cb_standby_distance_complete
-        self.winch_down_profile.motor_profile = self.winch.motor_control.motor_SpeedDistance
+        self.winch_down_profile.motor_profile = self.winch.motor_control.motor_SpeedAccelDeccelPosition
 
     def _set_winch_up_profile(self):
         self.winch_up_profile.speed1 = 20

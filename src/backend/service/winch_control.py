@@ -11,7 +11,7 @@ import time
 
 class Winch:
     def __init__(self):
-        self.version = "v1.4"
+        self.version = "v2.0"
         self.winch_pos = 0
         self.current = 0
         self.thread_length = 55
@@ -31,11 +31,9 @@ class Winch:
         """If switch is pressed, home is detected"""
         return self.switch_control.sitch_pressed()
 
-    def pos_calibrate(self, pos = 0):
-        if pos:
-            self.winch_pos += pos
-        else:
-            self.winch_pos = 0
+    def pos_calibrate(self):
+        self.winch_pos = 0
+        self.motor_control.reset_encoder()
         print(f"WINCH: position: {self.winch_pos}")
 
     def run(self):

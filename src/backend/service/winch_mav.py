@@ -6,7 +6,7 @@ import math
 class WinchMavlink:
     def __init__(self, winch):
         self.winch = winch
-        self.link = mavutil.mavlink_connection('tcp:127.0.0.1:5760')
+        self.link = mavutil.mavlink_connection('tcp:127.0.0.1:5760', autoreconnect = True)
         self.rngfnd = 0
 
     def _msg_request(self, id, refresh_rate):
