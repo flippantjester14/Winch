@@ -13,6 +13,13 @@ from service.winch_command import WinchCommand
 import time
 
 class WinchStateMachine:
+    """
+    State-machine implementation for handling winch operations.
+
+    Args:
+        winch: Reference to the winch system.
+        cfg: Configuration object containing parameters for states and actions.
+    """
     class State(Enum):
         STATE_IDLE = auto()
         STATE_MODE_EMERGENCY = auto()
@@ -50,91 +57,108 @@ class WinchStateMachine:
         "_action_reel_in",
     ]
 
-    def __init__(self, winch):
+    def __init__(self, winch, cfg):
         self.winch = winch
         self.state = WinchStateMachine.State.STATE_IDLE
         self.command = self.winch.command
-        self.delivery = Delivery(winch)
-        self.pickup = PickUp(winch)
-        self.standby = StandBy(winch)
+        self.delivery = Delivery(winch, cfg.delivery)
+        self.pickup = PickUp(winch, cfg.pickup)
+        self.standby = StandBy(winch, cfg.standby)
         self.reel = Reel(winch)
-        self.home = Home(winch)
+        self.home = Home(winch, cfg.home)
         self.bootup = BootUp(winch)
         self.terminate = Terminate(winch)
         self.state_functions = {}
         WinchUtils.state_function(WinchStateMachine.State, WinchStateMachine.Functions, self.state_functions, self)
 
     def handle_state(self):
-        # Execute the current state
+        """
+        Executes the current state by invoking the corresponding function.
+        """
         if self.state in self.state_functions:
             self.state_functions[self.state]()
 
     def _mode_emergency(self):
+        """
+        Handles the emergency mode of the winch.
+        """
         time.sleep(1)
 
     def _mode_delivery(self):
+        """
+        Handles delivery mode, processes specific delivery commands.
+        """
         process_command = self.command.read_command()
 
         if process_command == None:
             return
 
-        if process_command == self.command.Command.CMD_ACTION_DELIVERY_WINCH_DOWN:
-            print("DELIVERY: Winch down")
-            self.delivery.delivery_start_wd()
-            self.state = WinchStateMachine.State.STATE_ACTION_DELIVERY_WD
+        command_map = {
+            self.command.Command.CMD_ACTION_DELIVERY_WINCH_DOWN: (self.delivery.delivery_start_wd, WinchStateMachine.State.STATE_ACTION_DELIVERY_WD),
+            self.command.Command.CMD_ACTION_DELIVERY_WINCH_UP: (self.delivery.delivery_start_wu, WinchStateMachine.State.STATE_ACTION_DELIVERY_WU),
+            self.command.Command.CMD_ACTION_DELIVERY_WINCH_DISTANCE: (None, WinchStateMachine.State.STATE_ACTION_DELIVERY_DISTANCE),
+            self.command.Command.CMD_ACTION_DELIVERY_WINCH_SPEED: (None, WinchStateMachine.State.STATE_ACTION_DELIVERY_SPEED),
+        }
 
-        elif process_command == self.command.Command.CMD_ACTION_DELIVERY_WINCH_UP:
-            print("DELIVERY: Winch up")
-            self.delivery.delivery_start_wu()
-            self.state = WinchStateMachine.State.STATE_ACTION_DELIVERY_WU
-
-        elif process_command == self.command.Command.CMD_ACTION_DELIVERY_WINCH_DISTANCE:
-            print("DELIVERY: Winch distance")
-            self.state = WinchStateMachine.State.STATE_ACTION_DELIVERY_DISTANCE
-
-        elif process_command == self.command.Command.CMD_ACTION_DELIVERY_WINCH_SPEED:
-            print("DELIVERY: Winch speed")
-            self.state = WinchStateMachine.State.STATE_ACTION_DELIVERY_SPEED
+        if process_command in command_map:
+            action, next_state = command_map[process_command]
+            if action:
+                action()
+            self.state = next_state
+        else:
+            print(f"Unknown delivery command: {process_command}")
 
     def _mode_pickup(self):
+        """
+        Handles pickup mode, processes specific pickup commands.
+        """
         process_command = self.command.read_command()
 
         if process_command == None:
             return
 
-        if process_command == self.command.Command.CMD_ACTION_PICKUP_WINCH_DOWN:
-            print("PICKUP: Winch down")
-            self.pickup.pickup_start_wd()
-            self.state = WinchStateMachine.State.STATE_ACTION_PICKUP_WD
+        command_map = {
+            self.command.Command.CMD_ACTION_PICKUP_WINCH_DOWN: (self.pickup.pickup_start_wd, WinchStateMachine.State.STATE_ACTION_PICKUP_WD),
+            self.command.Command.CMD_ACTION_PICKUP_WINCH_UP: (self.pickup.pickup_start_wu, WinchStateMachine.State.STATE_ACTION_PICKUP_WU),
+            self.command.Command.CMD_ACTION_PICKUP_WINCH_DISTANCE: (None, WinchStateMachine.State.STATE_ACTION_PICKUP_DISTANCE),
+        }
 
-        elif process_command == self.command.Command.CMD_ACTION_PICKUP_WINCH_UP:
-            print("PICKUP: Winch up")
-            self.pickup.pickup_start_wu()
-            self.state = WinchStateMachine.State.STATE_ACTION_PICKUP_WU
-
-        elif process_command == self.command.Command.CMD_ACTION_PICKUP_WINCH_DISTANCE:
-            print("PICKUP: Winch distance")
-            self.state = WinchStateMachine.State.STATE_ACTION_PICKUP_DISTANCE
+        if process_command in command_map:
+            action, next_state = command_map[process_command]
+            if action:
+                action()
+            self.state = next_state
+        else:
+            print(f"Unknown pickup command: {process_command}")
 
     def _mode_standby(self):
+        """
+        Handles standby mode.
+        """
         if self.standby.standby_run() == Status.COMPLETE:
             self.state = WinchStateMachine.State.STATE_IDLE
 
     def _mode_reel(self):
+        """
+        Handles reel mode, processes reel commands.
+        """
         process_command = self.command.read_command()
 
         if process_command == None:
             return
 
-        if process_command == self.command.Command.CMD_ACTION_REEL_WINCH_DOWN_PRESS:
-            print("REEL: Out")
-            self.reel.reel_out_start()
-            self.state = WinchStateMachine.State.STATE_ACTION_REEL_OUT
+        command_map = {
+            self.command.Command.CMD_ACTION_REEL_WINCH_DOWN_PRESS: (self.reel.reel_out_start, WinchStateMachine.State.STATE_ACTION_REEL_OUT),
+            self.command.Command.CMD_ACTION_REEL_WINCH_UP_PRESS: (self.reel.reel_in_start, WinchStateMachine.State.STATE_ACTION_REEL_IN),
+        }
 
-        elif process_command == self.command.Command.CMD_ACTION_REEL_WINCH_UP_PRESS:
-            print("REEL: In")
-            self.reel.reel_in_start()
-            self.state = WinchStateMachine.State.STATE_ACTION_REEL_IN
+        if process_command in command_map:
+            action, next_state = command_map[process_command]
+            if action:
+                action()
+            self.state = next_state
+        else:
+            print(f"Unknown reel command: {process_command}")
 
     def _mode_home(self):
         if self.home.home_run() == Status.COMPLETE:
@@ -186,40 +210,27 @@ class WinchStateMachine:
             self.state = WinchStateMachine.State.STATE_IDLE
 
     def _idle(self):
+        """
+        Handles the idle state, waiting for a command to transition to another state.
+        """
         process_command = self.command.read_command(1)
 
         if process_command == None:
             self.winch.winch_pos = self.winch.motor_control.get_encoder_distance()
             return
 
-        ''' Handle main states in this statemachine '''
-        if process_command == WinchCommand.Command.CMD_MODE_DELIVERY:
-            print("MODE: Delivery")
-            self.state = WinchStateMachine.State.STATE_MODE_DELIVERY
+        command_map = {
+            self.command.Command.CMD_MODE_DELIVERY: (None, WinchStateMachine.State.STATE_MODE_DELIVERY),
+            self.command.Command.CMD_MODE_PICKUP: (None, WinchStateMachine.State.STATE_MODE_PICKUP),
+            self.command.Command.CMD_MODE_STANDBY: (self.standby.standby_start, WinchStateMachine.State.STATE_MODE_STANDBY),
+            self.command.Command.CMD_MODE_REEL: (None, WinchStateMachine.State.STATE_MODE_REEL),
+            self.command.Command.CMD_MODE_HOME: (self.home.home_start, WinchStateMachine.State.STATE_MODE_HOME),
+        }
 
-        elif process_command == self.command.Command.CMD_MODE_PICKUP:
-            print("MODE: Pickup")
-            self.state = WinchStateMachine.State.STATE_MODE_PICKUP
-
-        elif process_command == self.command.Command.CMD_MODE_STANDBY:
-            print("MODE: StandBy")
-            self.standby.standby_start()
-            self.state = WinchStateMachine.State.STATE_MODE_STANDBY
-
-        elif process_command == self.command.Command.CMD_MODE_REEL:
-            print("MODE: Reel")
-            self.state = WinchStateMachine.State.STATE_MODE_REEL
-
-        elif process_command == self.command.Command.CMD_MODE_HOME:
-            print("MODE: Home")
-            self.home.home_start()
-            self.state = WinchStateMachine.State.STATE_MODE_HOME
-
+        if process_command in command_map:
+            action, next_state = command_map[process_command]
+            if action:
+                action()
+            self.state = next_state
         else:
-            print(f"Command error: {process_command}")
-
-
-
-
-
-
+            print(f"Unknown command: {process_command}")
