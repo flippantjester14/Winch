@@ -36,7 +36,6 @@ class WinchCommand:
         self.winch = winch
         self._cfg = cfg
         self.buffer = deque(maxlen = self._cfg.length)
-        self.lock = threading.Lock()  # Ensure thread-safe operations
 
     def is_empty(self):
         """
@@ -45,8 +44,7 @@ class WinchCommand:
         Returns:
             bool: True if the buffer is empty, False otherwise.
         """
-        with self.lock:
-            return len(self.buffer) == 0
+        return len(self.buffer) == 0
 
     def read_command(self, n=1):
         """
@@ -58,13 +56,12 @@ class WinchCommand:
         Returns:
             Command | list[Command] | None: The read command(s) or None if the buffer is empty.
         """
-        with self.lock:
-            if self.is_empty():
-                return None
+        if self.is_empty():
+            return None
 
-            items = [self.buffer.popleft() for _ in range(min(n, len(self.buffer)))]
+        items = [self.buffer.popleft() for _ in range(min(n, len(self.buffer)))]
 
-            return items[0] if n == 1 else items
+        return items[0] if n == 1 else items
 
     def command_buffer(self, command):
         """
@@ -76,13 +73,11 @@ class WinchCommand:
         Returns:
             bool: True if the command was added successfully.
         """
-        with self.lock:
-            self.buffer.append(command)
+        self.buffer.append(command)
         return True
 
     def clear_buffer(self):
         """
         Clear all commands from the buffer.
         """
-        with self.lock:
-            self.buffer.clear()
+        self.buffer.clear()

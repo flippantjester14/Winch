@@ -34,7 +34,7 @@ class MotorControl:
         self.controller = Roboclaw(self._cfg.port_name, self._cfg.baudrate)
         self.tension_speed = self._cfg_m2.max_speed
         self._rotation_in_progress = False
-        self._motor_intialized = False
+        self._motor_initialized = False
         self.rotation_thread = None
         self._start()
 
@@ -133,7 +133,7 @@ class MotorControl:
             if not version[0]:
                 raise RuntimeError("Failed to retrieve motor controller version.")
 
-            if version[1] == "USB Roboclaw 2x15a v4.2.8\n":
+            if version[1] == self.version:
                 self._motor_initialized = True
                 print(f"MOTOR CONTROL: {repr(version[1])}")
             else:
@@ -341,4 +341,4 @@ class MotorControl:
             bool: True if the motor controller is initialized, False otherwise.
         """
         self._start()
-        return self._motor_intialized
+        return self._motor_initialized

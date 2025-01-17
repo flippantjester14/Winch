@@ -16,7 +16,6 @@ class WinchMavlink:
         self._cfg = cfg.mavlink
         self.link = None
         self.rngfnd = 0
-        self.lock = threading.Lock()
 
         # Initialize MAVLink connection
         self.link = mavutil.mavlink_connection(self._cfg.port_name, autoreconnect = self._cfg.auto_reconnect)
@@ -75,8 +74,7 @@ class WinchMavlink:
             while True:
                 msg = self.link.recv_match(blocking = False)
                 if msg and msg.get_type() == "RANGEFINDER":
-                    with self.lock:
-                        self.rngfnd = math.floor(msg.distance * 100)
+                    self.rngfnd = math.floor(msg.distance * 100)
                 else:
                     time.sleep(0.1)
         except Exception as e:

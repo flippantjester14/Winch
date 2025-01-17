@@ -1,12 +1,10 @@
 
 from enum import Enum, auto
-from states.state_bootup import BootUp
 from states.state_delivery import Delivery
 from states.state_pickup import PickUp
 from states.state_standby import StandBy
 from states.state_home import Home
 from states.state_reel import Reel
-from states.state_terminate import Terminate
 from service.winch_util import WinchUtils
 from service.winch_util import Status
 from service.winch_command import WinchCommand
@@ -66,8 +64,6 @@ class WinchStateMachine:
         self.standby = StandBy(winch, cfg.standby)
         self.reel = Reel(winch)
         self.home = Home(winch, cfg.home)
-        self.bootup = BootUp(winch)
-        self.terminate = Terminate(winch)
         self.state_functions = {}
         WinchUtils.state_function(WinchStateMachine.State, WinchStateMachine.Functions, self.state_functions, self)
 
