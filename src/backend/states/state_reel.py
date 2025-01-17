@@ -8,6 +8,12 @@ from service.winch_command import WinchCommand
 import math
 
 class Reel:
+    """
+    Manages the reel operations (in and out) with S-curve acceleration.
+
+    Args:
+        winch: Reference to the winch system.
+    """
     def __init__(self, winch):
         self.winch = winch
         self.winch_down_profile = MotorConfig()
@@ -20,16 +26,28 @@ class Reel:
         self.action = None
 
     def _set_winch_down_profile(self):
+        """
+        Configure the winch down profile.
+        """
         self.winch_down_profile.speed1 = self.min_speed
         self.winch_down_profile.callback = self.winch.handler.reel.cb_wd_detect_button_release
         self.winch_down_profile.motor_profile = self.winch.motor_control.motor_Backward
 
     def _set_winch_up_profile(self):
+        """
+        Configure the winch up profile.
+        """
         self.winch_up_profile.speed1 = self.min_speed
         self.winch_up_profile.callback = self.winch.handler.reel.cb_wu_detect_button_release
         self.winch_up_profile.motor_profile = self.winch.motor_control.motor_Forward
 
     def _calculate_speed(self):
+        """
+        Calculate the motor speed using an S-curve formula.
+
+        Returns:
+            float: Calculated motor speed.
+        """
         if self.current_step >= self.total_steps:
             return self.max_speed
 
@@ -47,21 +65,39 @@ class Reel:
         return speed
 
     def reel_out_start(self):
+        """
+        Start the reel-out operation.
+        """
         self._set_winch_down_profile()
         self.action = self.winch.wd_action
         self.action.start(self.winch_down_profile)
         self.step = 0
 
     def reel_in_start(self):
+        """
+        Start the reel-in operation.
+        """
         self._set_winch_up_profile()
         self.action = self.winch.wu_action
         self.action.start(self.winch_up_profile)
         self.step = 0
 
     def reel_run(self):
+        """
+        Execute the ongoing reel action.
+
+        Returns:
+            Status: The execution status of the reel action.
+        """
         return self.action.execute()
 
     def cb_wd_detect_button_release(self):
+        """
+        Callback for detecting button release during reel-out.
+
+        Returns:
+            Status: Status.SUCCESS if button is released, otherwise Status.FAIL.
+        """
         process_command = self.winch.command.read_command()
 
         if process_command != None and process_command == WinchCommand.Command.CMD_ACTION_REEL_WINCH_DOWN_RELEASE:
@@ -74,6 +110,12 @@ class Reel:
         return Status.FAIL
 
     def cb_wu_detect_button_release(self):
+        """
+        Callback for detecting button release during reel-in.
+
+        Returns:
+            Status: Status.SUCCESS if button is released, otherwise Status.FAIL.
+        """
         process_command = self.winch.command.read_command()
 
         if process_command != None and process_command == WinchCommand.Command.CMD_ACTION_REEL_WINCH_UP_RELEASE:
@@ -84,6 +126,3 @@ class Reel:
         time.sleep(0.5)
 
         return Status.FAIL
-
-
-

@@ -1,0 +1,82 @@
+m1_motor:
+  velocity_p: 2.41387
+  velocity_i: 0.23802
+  velocity_d: 0
+  qpps: 12187
+  position_p: 6.87748
+  position_i: 0
+  position_d: 0
+  position_max_I: 0
+  position_deadzone: 0
+  min_position: -10000000
+  max_position: 1000000
+  pulse_per_cm: 40
+  pulse_per_m: 4000
+m2_motor:
+  velocity_p: 0.88766
+  velocity_i: 0.09945
+  velocity_d: 0
+  qpps: 28125
+  position_p: 7.18652
+  position_i: 0
+  position_d: 0
+  position_max_I: 0
+  position_deadzone: 0
+  min_position: -10000000
+  max_position: 1000000
+  max_speed: 100
+motor_control:
+  version: "USB Roboclaw 2x15a v4.2.8\n"
+  port_name: "/dev/ttyAMA1"
+  baudrate: 38400
+  address: 128
+servo:
+  io_pin: 18
+  pwm_frequency: 50
+  lock_state: 1
+  lock_angle: 90000
+  open_state: 0
+  open_angle: 50000
+switch:
+  io_pin: 27
+  press_state: 1
+  debounce_time_s: 0.05
+command_buffer:
+  length: 8
+winch:
+  length_cm: 5500
+emergency:
+  accel_mps: 1
+  speed_mps: 1.5
+  decel_mps: 1
+mavlink:
+  port_name: "tcp:127.0.0.1:5760"
+  auto_reconnect: 1
+  msg_interval_us: 1000000
+delivery:
+  wd_length_cm: 200
+  wd_accel_mps: 0.2
+  wd_speed_mps: 1.5
+  wd_decel_mps: 0.15
+  wu_accel_mps: 0.2
+  wu_speed_mps: 1.5
+  wu_decel_mps: 0.15
+  additional_len_cm: 100
+home:
+  speed_step: 20
+pickup:
+  wd_length_cm: 100
+  wd_accel_mps: 0.15
+  wd_speed_mps: 0.75
+  wd_decel_mps: 0.1
+  wu_accel_mps: 0.15
+  wu_speed_mps: 0.5
+  wu_decel_mps: 0.1
+  additional_len_cm: 0
+standby:
+  length_cm: 10
+  wd_accel_mps: 0.25
+  wd_speed_mps: 0.5
+  wd_decel_mps: 0.25
+  wu_speed_step: 20
+
