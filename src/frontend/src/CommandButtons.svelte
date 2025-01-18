@@ -14,27 +14,42 @@
   let pickup = false;
   let reelout = false;
   let reel = false;
+  let reelWinchUpPressed = false;
+  let reelWinchDownPressed = false;
+  let isButtonPressed = { up: false, down: false };
   let isDialogOpen = false;
 
   $: {
     if (status.state === 'MODE_DELIVERY') {
       delivery = true;
       pickup = false;
+      reel = false;
     } else if (status.state === 'MODE_PICKUP') {
       pickup = true;
       delivery = false;
+      reel = false;
     } else if (status.state === 'MODE_REEL') {
       pickup = false;
       delivery = false;
       reel = true;
-    } else {
+    } else if (status.state === 'ACTION_REEL_IN') {
+      pickup = false;
+      delivery = false;
+      reel = true;
+    } 
+    else if (status.state === 'ACTION_REEL_OUT') {
+      pickup = false;
+      delivery = false;
+      reel = true;
+      
+    }else {
       delivery = false;
       pickup = false;
       reel = false;
     }
   }
 
-  function handleWinchUpDown(direction, action) {
+  function handleWinchUpDown1(direction, action) {
     if (delivery) {
       sendCommand(`CMD_ACTION_DELIVERY_WINCH_${direction.toUpperCase()}`);
     } else if (pickup) {
@@ -44,22 +59,59 @@
     }
   }
 
+  function handleWinchUpDown(direction, action) {
+    if (delivery) {
+      sendCommand(`CMD_ACTION_DELIVERY_WINCH_${direction.toUpperCase()}`);
+    } else if (pickup) {
+      sendCommand(`CMD_ACTION_PICKUP_WINCH_${direction.toUpperCase()}`);
+    } else if (reel || reelWinchUpPressed || reelWinchDownPressed) {
+      if (action === 'PRESS') {
+        sendCommand(`CMD_ACTION_REEL_WINCH_${direction.toUpperCase()}_PRESS`);
+        if (direction === 'up') {
+          reelWinchUpPressed = true;
+          reel = true;
+        } else {
+          reelWinchDownPressed = true;
+          reel = true;
+        }
+      } else if (action === 'RELEASE') {
+        sendCommand(`CMD_ACTION_REEL_WINCH_${direction.toUpperCase()}_RELEASE`);
+        if (direction === 'up') {
+          reelWinchUpPressed = false;
+          reel = false;
+        } else {
+          reelWinchDownPressed = false;
+          reel = false;
+        }
+      }
+    }
+  }
+
   async function sendCommand(command) {
     isLoading = true;
     if (command == 'CMD_MODE_DELIVERY') {
       delivery = true;
       pickup = false;
       reelout = false;
+      reel = false;
     }
     if (command == 'CMD_MODE_PICKUP') {
       delivery = false;
       pickup = true;
       reelout = false;
+      reel = false;
     }
     if (command == 'Emergency_Reelout') {
       delivery = false;
       pickup = false;
       reelout = true;
+      reel = false;
+    }
+    if (command == 'CMD_MODE_REEL') {
+      delivery = false;
+      pickup = false;
+      reelout = false;
+      reel = true;
     }
     try {
       const response = await api.post('/winch/command', { command });
@@ -171,6 +223,26 @@
       console.error('Error fetching rangefinder distance:', error);
     }
   }
+
+  function releaseReelButtons() {
+    ['up', 'down'].forEach(direction => {
+      if (isButtonPressed[direction]) {
+        handleWinchUpDown(direction, 'RELEASE');
+      }
+    });
+  }
+
+  onMount(() => {
+    return () => {
+      releaseReelButtons();
+    };
+  });
+
+  $: {
+    if (!reel) {
+      releaseReelButtons();
+    }
+  }
 </script>
 
 <div class="winch-controls">
@@ -206,31 +278,39 @@
         Set Speed
       </button>
     </div>
-    <div class="direction-controls">
-      {#if reel}
-        <button 
-          on:mousedown={() => handleWinchUpDown('up', 'PRESS')}
-          on:mouseup={() => handleWinchUpDown('up', 'RELEASE')}
-          on:mouseleave={() => handleWinchUpDown('up', 'RELEASE')}
-          on:touchstart|preventDefault={() => handleWinchUpDown('up', 'PRESS')}
-          on:touchend|preventDefault={() => handleWinchUpDown('up', 'RELEASE')}
-          disabled={isLoading} 
-          class="control-btn arrow-btn"
-        >
-          ▲
-        </button>
-        <button 
-          on:mousedown={() => handleWinchUpDown('down', 'PRESS')}
-          on:mouseup={() => handleWinchUpDown('down', 'RELEASE')}
-          on:mouseleave={() => handleWinchUpDown('down', 'RELEASE')}
-          on:touchstart|preventDefault={() => handleWinchUpDown('down', 'PRESS')}
-          on:touchend|preventDefault={() => handleWinchUpDown('down', 'RELEASE')}
-          disabled={isLoading} 
-          class="control-btn arrow-btn"
-        >
-          ▼
-        </button>
-      {:else}
+    {#if reel || reelWinchUpPressed || reelWinchDownPressed}
+    <div class="reel-controls">
+      <button 
+        on:click={() => sendCommand('CMD_ACTION_REEL_WINCH_UP_PRESS')}
+        disabled={isLoading} 
+        class="control-btn arrow-btn"
+      >
+        Reel Up
+      </button>
+      <button 
+        on:click={() => sendCommand('CMD_ACTION_REEL_WINCH_DOWN_PRESS')}
+        disabled={isLoading} 
+        class="control-btn arrow-btn"
+      >
+        Reel Down
+      </button>
+      <button 
+        on:click={() => sendCommand('CMD_ACTION_REEL_WINCH_UP_RELEASE')}
+        disabled={isLoading} 
+        class="control-btn arrow-btn"
+      >
+        Release Up
+      </button>
+      <button 
+        on:click={() => sendCommand('CMD_ACTION_REEL_WINCH_DOWN_RELEASE')}
+        disabled={isLoading} 
+        class="control-btn arrow-btn"
+      >
+        Release Down
+      </button>
+    </div>
+    {:else}
+      <div class="direction-controls">
         <button 
           on:click={() => handleWinchUpDown('up', '')} 
           disabled={isLoading} 
@@ -245,8 +325,8 @@
         >
           ▼
         </button>
-      {/if}
-    </div>
+      </div>
+    {/if}
     <div class="action-controls">
       <button 
         on:click={() => sendCommand('CMD_MODE_STANDBY')} 
@@ -352,7 +432,7 @@
     grid-template-columns: 1fr;
     gap: 0.5rem;
   }
-  .direction-controls {
+  .direction-controls, .reel-controls {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 0.5rem;
@@ -431,6 +511,10 @@
   button:disabled {
     opacity: 0.5;
     cursor: not-allowed;
+  }
+  .pressed {
+    background-color: #ff6b00;
+    color: white;
   }
 </style>
 
