@@ -44,11 +44,11 @@ switch:
 command_buffer:
   length: 8
 winch:
-  length_cm: 5500
+  length_cm: 5000
 emergency:
-  accel_mps: 1
-  speed_mps: 1.5
-  decel_mps: 1
+  accel_mps: 0.15
+  speed_mps: 1.3
+  decel_mps: 0.2
 mavlink:
   port_name: "tcp:127.0.0.1:5760"
   auto_reconnect: 1
