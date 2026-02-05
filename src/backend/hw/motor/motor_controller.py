@@ -133,11 +133,15 @@ class MotorControl:
             if not version[0]:
                 raise RuntimeError("Failed to retrieve motor controller version.")
 
-            if version[1] == self.version:
-                self._motor_initialized = True
-                print(f"MOTOR CONTROL: {repr(version[1])}")
+            # .strip() removes that pesky \n and any accidental spaces
+            actual_version = version[1].strip()
+            expected_version = "USB Roboclaw 2x15A v4.4.3"
+
+            if actual_version == expected_version:
+            	self._motor_initialized = True
+            	print(f"MOTOR CONTROL: Successfully initialized {actual_version}")
             else:
-                print(f"MOTOR CONTROL: Version mismatch. Expected 'USB Roboclaw 2x15a v4.2.8', Got: {repr(version[1])}")
+            	print(f"MOTOR CONTROL: Version mismatch. Expected '{expected_version}', Got: '{actual_version}'")
         except Exception as e:
             print(f"MOTOR CONTROL: Initialization failed - {e}")
             self._motor_initialized = False

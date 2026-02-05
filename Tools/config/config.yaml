@@ -26,9 +26,9 @@ m2_motor:
   max_position: 1000000
   max_speed: 100
 motor_control:
-  version: "USB Roboclaw 2x15a v4.2.8\n"
-  port_name: "/dev/ttyAMA1"
-  baudrate: 38400
+  version: "USB Roboclaw 2x15A v4.4.3/n"
+  port_name: "/dev/ttyAMA0"
+  baudrate: 115200
   address: 128
 servo:
   io_pin: 18
